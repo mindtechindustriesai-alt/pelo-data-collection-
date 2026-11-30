@@ -6,16 +6,20 @@
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Pelo Community Recycling Hub</title>
 
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♻️</text></svg>">
+
+    <!-- Fonts & Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
-    <!-- Leaflet Map -->
+    <!-- Leaflet Map & Particles -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
 
     <!-- QR Scanner -->
-    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
     <!-- Firebase -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -25,34 +29,43 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         :root {
-            --primary: #00B4D8;
-            --primary-dark: #0096C7;
-            --secondary: #00F5D4;
-            --success: #00FF88;
-            --danger: #EF476F;
-            --gold: #FFD700;
-            --dark-bg: #05080F;
-            --dark-card: #0A0F1A;
-            --glass-border: rgba(0,180,216,0.15);
-            --glass-border-light: rgba(0,180,216,0.08);
-            --text-primary: #E8EDF5;
-            --text-secondary: #8A99B0;
-            --text-muted: #4A5A6A;
+            --bg-base: #090d16;
+            --bg-deep: #030712;
+            --card-bg: rgba(15, 23, 42, 0.75);
+            --primary: #38bdf8;
+            --primary-dark: #0284c7;
+            --secondary: #10b981;
+            --success: #10b981;
+            --danger: #f43f5e;
+            --gold: #f59e0b;
+            --violet: #8B5CF6;
+            --glass-border: rgba(56, 189, 248, 0.2);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
             --font-exo: 'Exo 2', sans-serif;
             --font-mono: 'JetBrains Mono', monospace;
             --pelo-green: #1B4D3D;
             --pelo-gold: #C8A450;
-            --pelo-gold-glow: rgba(200,164,80,0.15);
+            --pelo-gold-glow: rgba(200, 164, 80, 0.18);
         }
         body {
             font-family: var(--font-exo);
-            background: var(--dark-bg);
+            background: radial-gradient(circle at 15% 15%, rgba(2, 132, 199, 0.14), transparent 45%),
+                        radial-gradient(circle at 85% 85%, rgba(139, 92, 246, 0.12), transparent 45%),
+                        linear-gradient(180deg, var(--bg-base) 0%, var(--bg-deep) 100%);
             color: var(--text-primary);
             min-height: 100vh;
             overflow-x: hidden;
         }
+        #particles-js {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
         .container {
-            max-width: 900px;
+            max-width: 920px;
             margin: 0 auto;
             padding: 16px;
             position: relative;
@@ -60,23 +73,23 @@
         }
 
         /* ===== SCREEN MANAGEMENT ===== */
-        #loginOverlay, #registerModal, #collectorRegisterModal, #appContainer {
-            transition: opacity 0.4s ease, visibility 0.4s ease;
+        #loginOverlay, #registerModal, #collectorRegisterModal, #containerRegisterModal, #popiaModal, #appContainer {
+            transition: opacity 0.35s ease, visibility 0.35s ease;
         }
         #loginOverlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(5,8,15,0.97); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+            position: fixed; inset: 0;
+            background: rgba(3, 7, 18, 0.96); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
             z-index: 9999; display: flex !important; align-items: center; justify-content: center;
             padding: 20px; flex-direction: column; opacity: 1; visibility: visible; pointer-events: auto;
         }
         #loginOverlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-        #registerModal, #collectorRegisterModal {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(5,8,15,0.95); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+        #registerModal, #collectorRegisterModal, #containerRegisterModal, #popiaModal {
+            position: fixed; inset: 0;
+            background: rgba(3, 7, 18, 0.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
             z-index: 10000; display: flex !important; align-items: center; justify-content: center;
             padding: 20px; opacity: 0; visibility: hidden; pointer-events: none;
         }
-        #registerModal.visible, #collectorRegisterModal.visible {
+        #registerModal.visible, #collectorRegisterModal.visible, #containerRegisterModal.visible, #popiaModal.visible {
             opacity: 1; visibility: visible; pointer-events: auto;
         }
         #appContainer {
@@ -89,220 +102,239 @@
         #communitySection.visible { display: block; }
 
         /* ===== LOGIN CARD ===== */
-        @keyframes glassPulse {
-            0% { border-color: rgba(0,180,216,0.2); box-shadow: 0 0 0 0 rgba(0,180,216,0.05); }
-            50% { border-color: rgba(200,164,80,0.3); box-shadow: 0 0 40px 5px var(--pelo-gold-glow); }
-            100% { border-color: rgba(0,180,216,0.2); box-shadow: 0 0 0 0 rgba(0,180,216,0.05); }
-        }
         .login-card {
-            max-width: 440px; width: 100%; padding: 40px 32px; text-align: center;
-            background: rgba(15,25,45,0.45); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-            border: 1px solid var(--glass-border); border-radius: 28px; box-shadow: 0 8px 60px rgba(0,0,0,0.4);
-            animation: glassPulse 4s ease-in-out infinite;
+            max-width: 440px; width: 100%; padding: 36px 28px; text-align: center;
+            background: var(--card-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border); border-radius: 24px; box-shadow: 0 12px 50px rgba(0, 0, 0, 0.5);
+            max-height: 92vh; overflow-y: auto;
         }
         .login-logo {
-            max-width: 200px; width: 100%; margin-bottom: 16px; filter: drop-shadow(0 0 30px var(--pelo-gold-glow));
+            height: 70px; width: auto; margin-bottom: 14px;
+            filter: brightness(0.8) drop-shadow(0 0 24px var(--pelo-gold-glow));
             display: block; margin-left: auto; margin-right: auto;
         }
         .login-title {
-            font-size: 1.6rem; font-weight: 800; background: linear-gradient(135deg, var(--pelo-gold), var(--pelo-green));
+            font-size: 1.45rem; font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
             -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 4px;
         }
-        .login-subtitle { font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 20px; font-family: var(--font-mono); letter-spacing: 2px; }
-        .login-divider { display: flex; align-items: center; gap: 15px; margin: 16px 0; color: var(--text-muted); font-size: 0.6rem; }
+        .login-subtitle { font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 20px; font-family: var(--font-mono); letter-spacing: 1.5px; }
+        .login-divider { display: flex; align-items: center; gap: 15px; margin: 16px 0; color: var(--text-muted); font-size: 0.65rem; }
         .login-divider::before, .login-divider::after { content: ""; flex: 1; height: 1px; background: var(--glass-border); }
         .login-error { color: var(--danger); font-size: 0.75rem; margin-top: 10px; min-height: 20px; }
         
         .btn-login {
-            width: 100%; padding: 14px; border: none; border-radius: 60px; font-size: 0.9rem; font-weight: 700;
-            cursor: pointer; font-family: var(--font-exo); transition: all 0.3s ease; display: flex;
-            align-items: center; justify-content: center; gap: 12px; margin-top: 12px;
+            width: 100%; padding: 13px; border: none; border-radius: 14px; font-size: 0.88rem; font-weight: 700;
+            cursor: pointer; font-family: var(--font-exo); transition: all 0.25s ease; display: flex;
+            align-items: center; justify-content: center; gap: 10px; margin-top: 10px;
         }
-        .btn-login:hover { transform: translateY(-2px); filter: brightness(1.05); }
-        .btn-google { background: #4285F4; color: white; box-shadow: 0 4px 15px rgba(66,133,244,0.3); }
-        .btn-google:hover { box-shadow: 0 8px 25px rgba(66,133,244,0.5); }
-        .btn-demo { background: linear-gradient(135deg, var(--pelo-gold), var(--pelo-green)); color: white; box-shadow: 0 4px 15px rgba(200,164,80,0.3); }
-        .btn-demo:hover { box-shadow: 0 8px 25px rgba(200,164,80,0.5); }
-        .btn-register { background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--glass-border); }
-        .btn-register:hover { background: rgba(255,255,255,0.12); border-color: var(--pelo-gold); }
+        .btn-login:hover { transform: translateY(-1px); filter: brightness(1.06); }
+        .btn-google { background: #2563eb; color: white; }
+        .btn-demo { background: linear-gradient(135deg, var(--primary-dark), var(--secondary)); color: white; }
+        .btn-register { background: rgba(255, 255, 255, 0.06); color: var(--text-primary); border: 1px solid var(--glass-border); }
         .btn-logout {
-            background: rgba(239,71,111,0.15); border: 1px solid rgba(239,71,111,0.2); color: var(--danger);
-            padding: 6px 14px; border-radius: 30px; cursor: pointer; font-family: var(--font-exo); font-size: 0.6rem; transition: all 0.3s;
+            background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.3); color: var(--danger);
+            padding: 7px 14px; border-radius: 12px; cursor: pointer; font-family: var(--font-exo); font-size: 0.72rem; font-weight: 600;
         }
-        .btn-logout:hover { background: rgba(239,71,111,0.25); }
 
         /* ===== HEADER ===== */
         .header {
             display: flex; align-items: center; gap: 14px; padding: 16px 20px;
-            background: rgba(15,25,45,0.35); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border); border-radius: 20px; margin-bottom: 20px; flex-wrap: wrap;
+            background: var(--card-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border); border-radius: 20px; margin-bottom: 18px; flex-wrap: wrap;
         }
-        .header-logo { height: 70px; width: auto; filter: brightness(0.8) drop-shadow(0 0 20px var(--pelo-gold-glow)); flex-shrink: 0; }
-        .header-text { flex: 1; }
+        .header-logo {
+            height: 70px; width: auto;
+            filter: brightness(0.8) drop-shadow(0 0 20px var(--pelo-gold-glow));
+            flex-shrink: 0;
+        }
+        .header-text { flex: 1; min-width: 200px; }
         .header-text h1 {
-            font-size: 1.2rem; font-weight: 800; background: linear-gradient(135deg, var(--pelo-gold), var(--pelo-green));
+            font-size: 1.25rem; font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
             -webkit-background-clip: text; background-clip: text; color: transparent;
         }
-        .header-text p { font-size: 0.5rem; color: var(--text-secondary); letter-spacing: 2px; font-family: var(--font-mono); }
+        .header-text p { font-size: 0.65rem; color: var(--text-secondary); letter-spacing: 1.4px; font-family: var(--font-mono); margin-top: 2px; }
         .header-user {
-            display: flex; align-items: center; gap: 10px; font-size: 0.65rem; color: var(--text-secondary); flex-wrap: wrap;
+            display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--text-secondary); flex-wrap: wrap;
         }
-        .btn-collector-register {
-            background: linear-gradient(135deg, var(--pelo-green), var(--pelo-gold)); border: none; color: white;
-            padding: 6px 16px; border-radius: 30px; font-size: 0.6rem; font-weight: 700; cursor: pointer;
-            font-family: var(--font-exo); transition: all 0.3s; white-space: nowrap;
+        .btn-pill-action {
+            background: linear-gradient(135deg, var(--primary-dark), var(--secondary)); border: none; color: white;
+            padding: 7px 14px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+            font-family: var(--font-exo); transition: all 0.2s; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
         }
-        .btn-collector-register:hover { transform: scale(1.05); box-shadow: 0 4px 20px rgba(200,164,80,0.3); }
+        .btn-pill-action.violet {
+            background: linear-gradient(135deg, #6d28d9, var(--violet));
+        }
+        .btn-pill-action:hover { transform: translateY(-1px); }
 
         /* ===== GLASS CARD ===== */
         .glass-card {
-            background: rgba(15,25,45,0.30); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border); border-radius: 20px; padding: 24px; margin-bottom: 20px; transition: all 0.3s ease;
+            background: var(--card-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border); border-radius: 20px; padding: 24px; margin-bottom: 18px; transition: border-color 0.25s ease;
         }
-        .glass-card:hover { border-color: var(--pelo-gold); }
-        .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--glass-border); flex-wrap: wrap; }
-        .card-header i { font-size: 1.3rem; color: var(--pelo-gold); }
-        .card-header h3 { font-size: 1rem; font-weight: 600; }
+        .glass-card:hover { border-color: rgba(56, 189, 248, 0.4); }
+        .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--glass-border); flex-wrap: wrap; }
+        .card-header i { font-size: 1.15rem; color: var(--primary); }
+        .card-header h3 { font-size: 1rem; font-weight: 700; }
         .card-header .count-badge {
-            margin-left: auto; font-size: 0.6rem; background: rgba(0,180,216,0.08); padding: 2px 12px; border-radius: 20px; color: var(--text-secondary);
+            margin-left: auto; font-size: 0.68rem; font-family: var(--font-mono);
+            background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.25);
+            padding: 3px 12px; border-radius: 20px; color: var(--primary);
         }
 
         /* ===== FORM ===== */
-        .form-group { margin-bottom: 14px; }
-        .form-group label { display: block; margin-bottom: 4px; font-size: 0.6rem; color: var(--text-secondary); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+        .form-group { margin-bottom: 14px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 5px; font-size: 0.68rem; color: var(--text-secondary); font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; font-family: var(--font-mono); }
         .form-group label .required { color: var(--danger); }
-        .form-group label .optional { color: var(--text-muted); font-weight: 400; text-transform: none; font-size: 0.55rem; }
+        .form-group label .optional { color: var(--text-muted); font-weight: 400; text-transform: none; font-size: 0.65rem; }
         .form-group input, .form-group select, .form-group textarea {
-            width: 100%; padding: 10px 14px; background: rgba(0,0,0,0.25); border: 1px solid var(--glass-border);
-            border-radius: 14px; color: var(--text-primary); font-size: 0.85rem; transition: all 0.3s; font-family: var(--font-exo);
+            width: 100%; padding: 10px 14px; background: rgba(3, 7, 18, 0.72); border: 1px solid var(--glass-border);
+            border-radius: 12px; color: var(--text-primary); font-size: 0.88rem; transition: all 0.2s; font-family: var(--font-exo);
         }
         .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
-            outline: none; border-color: var(--pelo-gold); box-shadow: 0 0 0 3px rgba(200,164,80,0.04);
+            outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
         }
         .form-group textarea { resize: vertical; min-height: 60px; }
         .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
         .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
         .form-section-title {
-            font-size: 0.7rem; font-weight: 700; color: var(--pelo-gold); margin: 10px 0 12px; padding-bottom: 6px;
-            border-bottom: 1px solid rgba(200,164,80,0.08); display: flex; align-items: center; gap: 8px;
+            font-size: 0.75rem; font-weight: 700; color: var(--primary); margin: 14px 0 12px; padding-bottom: 6px;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.14); display: flex; align-items: center; gap: 8px;
         }
-        .form-section-title i { font-size: 0.9rem; }
 
-        /* ===== MAP & QR SCANNER ===== */
-        #map { width: 100%; height: 260px; border-radius: 14px; overflow: hidden; border: 1px solid var(--glass-border); margin: 10px 0 14px; background: #0A0F1A; }
-        #map .leaflet-control-attribution { background: rgba(5,8,15,0.8); color: var(--text-secondary); font-size: 0.45rem; }
-        .map-hint { font-size: 0.6rem; color: var(--text-secondary); text-align: center; margin-top: 4px; }
-        .map-hint i { color: var(--pelo-gold); }
+        /* ===== MAP, QR & PHOTO ===== */
+        #map { width: 100%; height: 260px; border-radius: 14px; overflow: hidden; border: 1px solid var(--glass-border); margin: 10px 0 12px; background: #090d16; z-index: 1; }
+        .map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+        .map-hint { font-size: 0.7rem; color: var(--text-secondary); }
+        .map-hint i { color: var(--gold); }
         
-        .qr-scan-container { display: flex; gap: 10px; margin-bottom: 15px; }
-        .qr-scan-container input { flex: 1; }
-        .btn-scan { padding: 0 20px; background: var(--primary); color: #000; border: none; border-radius: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s; font-family: var(--font-exo); }
-        .btn-scan:hover { background: var(--secondary); }
-        #qr-reader { width: 100%; margin-bottom: 15px; border-radius: 14px; overflow: hidden; display: none; border: 2px solid var(--primary); }
+        .qr-scan-container { display: flex; gap: 8px; flex-wrap: wrap; }
+        .qr-scan-container input { flex: 1; min-width: 180px; }
+        .btn-scan {
+            padding: 10px 16px; background: rgba(56, 189, 248, 0.18); color: var(--text-primary);
+            border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 12px; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 7px; transition: all 0.2s; font-family: var(--font-exo); font-size: 0.8rem;
+        }
+        .btn-scan:hover { background: rgba(56, 189, 248, 0.28); border-color: var(--primary); }
+        #qr-reader { width: 100%; max-width: 420px; margin: 12px auto; border-radius: 14px; overflow: hidden; display: none; border: 1px solid var(--secondary); }
+        .sticker-info-box {
+            margin-top: 8px; padding: 10px 14px; border-radius: 12px;
+            background: rgba(3, 7, 18, 0.75); border: 1px solid rgba(16, 185, 129, 0.35);
+            font-family: var(--font-mono); font-size: 0.72rem; color: var(--secondary);
+            display: none; white-space: pre-wrap; word-break: break-word;
+        }
+        .photo-preview {
+            margin-top: 10px; max-height: 160px; border-radius: 12px;
+            border: 1px solid rgba(245, 158, 11, 0.45); display: none; object-fit: cover;
+        }
 
         /* ===== BUTTONS ===== */
         .btn-primary {
-            width: 100%; padding: 14px; background: linear-gradient(135deg, var(--pelo-green), var(--pelo-gold));
-            border: none; border-radius: 60px; color: white; font-weight: 700; cursor: pointer;
-            font-family: var(--font-exo); font-size: 0.9rem; transition: transform 0.2s ease;
+            width: 100%; padding: 14px; background: linear-gradient(135deg, var(--primary-dark), var(--secondary));
+            border: none; border-radius: 14px; color: white; font-weight: 800; cursor: pointer;
+            font-family: var(--font-exo); font-size: 0.92rem; transition: transform 0.2s ease;
             display: flex; align-items: center; justify-content: center; gap: 10px;
         }
-        .btn-primary:hover { transform: scale(1.01); }
+        .btn-primary:hover { transform: translateY(-1px); }
         .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
         .btn-secondary {
-            padding: 8px 16px; background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); border-radius: 30px;
-            color: var(--text-secondary); cursor: pointer; font-family: var(--font-exo); font-size: 0.65rem; transition: all 0.3s;
+            padding: 8px 15px; background: rgba(3, 7, 18, 0.55); border: 1px solid var(--glass-border); border-radius: 12px;
+            color: var(--text-secondary); cursor: pointer; font-family: var(--font-exo); font-size: 0.75rem; font-weight: 600; transition: all 0.2s;
         }
-        .btn-secondary:hover { border-color: var(--pelo-gold); color: var(--text-primary); }
-        .btn-danger { padding: 4px 12px; background: rgba(239,71,111,0.12); border: 1px solid rgba(239,71,111,0.15); border-radius: 20px; color: var(--danger); cursor: pointer; font-family: var(--font-exo); font-size: 0.55rem; transition: all 0.3s; }
-        .btn-danger:hover { background: rgba(239,71,111,0.25); }
+        .btn-secondary:hover { border-color: var(--primary); color: var(--text-primary); }
+        .btn-danger { padding: 5px 10px; background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.25); border-radius: 10px; color: var(--danger); cursor: pointer; font-size: 0.7rem; }
 
         /* ===== ENTRIES ===== */
-        .entries-list { margin-top: 12px; max-height: 300px; overflow-y: auto; }
+        .entries-list { margin-top: 12px; max-height: 320px; overflow-y: auto; }
         .entry-item {
-            display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;
-            background: rgba(0,0,0,0.12); border-radius: 12px; margin-bottom: 6px; border-left: 3px solid var(--pelo-gold);
-            font-size: 0.75rem; flex-wrap: wrap; gap: 6px;
+            display: flex; justify-content: space-between; align-items: center; padding: 12px 14px;
+            background: rgba(3, 7, 18, 0.55); border-radius: 12px; margin-bottom: 8px; border-left: 3px solid var(--secondary);
+            font-size: 0.8rem; flex-wrap: wrap; gap: 8px;
         }
-        .entry-item .entry-info { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-        .entry-item .entry-info .name { font-weight: 600; color: var(--text-primary); }
-        .entry-item .entry-info .details { font-size: 0.6rem; color: var(--text-secondary); }
-        .entry-item .entry-info .location { font-size: 0.55rem; color: var(--text-muted); font-family: var(--font-mono); }
-        .entry-item .entry-actions { display: flex; gap: 6px; align-items: center; }
-        .entry-item .entry-status { font-size: 0.45rem; padding: 2px 10px; border-radius: 20px; background: rgba(0,255,136,0.06); color: var(--success); font-family: var(--font-mono); }
+        .entry-item .entry-info { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+        .entry-item .entry-info .name { font-weight: 700; color: var(--text-primary); }
+        .entry-item .entry-info .details { font-size: 0.72rem; color: var(--text-secondary); }
+        .entry-item .entry-info .location { font-size: 0.68rem; color: var(--text-muted); font-family: var(--font-mono); }
+        .entry-item .entry-actions { display: flex; gap: 8px; align-items: center; }
+        .entry-item .entry-status { font-size: 0.65rem; padding: 3px 10px; border-radius: 20px; background: rgba(16, 185, 129, 0.12); color: var(--success); font-family: var(--font-mono); }
 
         /* ===== OFFLINE & TOAST ===== */
-        .offline-indicator { display: none; align-items: center; gap: 8px; padding: 8px 14px; background: rgba(255,215,0,0.06); border: 1px solid rgba(255,215,0,0.1); border-radius: 12px; font-size: 0.65rem; color: var(--gold); margin-bottom: 12px; }
+        .offline-indicator { display: none; align-items: center; gap: 8px; padding: 10px 14px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; font-size: 0.75rem; color: var(--gold); margin-bottom: 14px; }
         .offline-indicator.visible { display: flex; }
         .toast {
-            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: rgba(10,18,35,0.92);
-            backdrop-filter: blur(20px); border: 1px solid var(--glass-border); border-radius: 16px; padding: 14px 28px;
-            color: var(--text-primary); z-index: 99999; box-shadow: 0 8px 50px rgba(0,0,0,0.5); font-family: var(--font-exo);
-            font-size: 0.8rem; max-width: 90%; text-align: center; animation: toastIn 0.3s ease;
+            position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.96);
+            backdrop-filter: blur(16px); border: 1px solid var(--primary); border-radius: 14px; padding: 12px 24px;
+            color: var(--text-primary); z-index: 99999; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55); font-family: var(--font-exo);
+            font-size: 0.82rem; font-weight: 600; max-width: 92%; text-align: center; animation: toastIn 0.25s ease;
         }
-        @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(16px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 
         /* ===== FOOTER & IMPACT ===== */
-        .footer { text-align: center; padding: 20px 20px 10px; margin-top: 20px; border-top: 1px solid var(--glass-border); }
-        .footer-logos { display: flex; justify-content: center; align-items: center; gap: 30px; flex-wrap: wrap; margin-bottom: 12px; }
-        .footer-logo { height: 36px; width: auto; opacity: 0.7; transition: all 0.3s; filter: drop-shadow(0 0 8px rgba(0,180,216,0.05)); object-fit: contain; }
-        .footer-logo:hover { opacity: 1; transform: scale(1.05); filter: drop-shadow(0 0 12px rgba(0,180,216,0.15)); }
-        .footer .copyright { font-size: 0.5rem; color: var(--text-secondary); margin-top: 4px; }
+        .footer {
+            background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid var(--glass-border);
+            border-radius: 20px; text-align: center; padding: 20px; margin-top: 20px;
+        }
+        .footer-logos { display: flex; justify-content: center; align-items: center; gap: 28px; flex-wrap: wrap; margin-bottom: 12px; }
+        .footer-logo { height: 36px; width: auto; opacity: 0.88; transition: transform 0.2s, opacity 0.2s; object-fit: contain; }
+        .footer-logo:hover { opacity: 1; transform: scale(1.04); }
+        .footer .copyright { font-size: 0.68rem; color: var(--text-secondary); font-family: var(--font-mono); }
+        .popia-btn {
+            background: none; border: none; color: var(--primary); font-family: var(--font-mono);
+            font-size: 0.68rem; text-decoration: underline; cursor: pointer; margin-top: 6px;
+        }
 
         .impact-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
-        .impact-card { background: rgba(0,0,0,0.15); border-radius: 14px; padding: 12px; text-align: center; border: 1px solid var(--glass-border); }
+        .impact-card { background: rgba(3, 7, 18, 0.55); border-radius: 14px; padding: 14px; text-align: center; border: 1px solid var(--glass-border); }
         .impact-card .value { font-size: 1.4rem; font-weight: 800; }
-        .impact-card .label { font-size: 0.5rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; }
-        .impact-card .value.gold { color: var(--pelo-gold); }
+        .impact-card .label { font-size: 0.62rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.8px; margin-top: 3px; }
+        .impact-card .value.gold { color: var(--gold); }
         .impact-card .value.green { color: var(--success); }
-        .impact-card .value.cyan { color: var(--secondary); }
-        .impact-card .value.primary { color: var(--primary); }
+        .impact-card .value.cyan { color: var(--primary); }
+        .impact-card .value.violet { color: var(--violet); }
 
-        .notice-board { margin-top: 20px; padding: 16px; background: rgba(0,0,0,0.10); border-radius: 14px; border: 1px dashed rgba(200,164,80,0.15); }
+        .notice-board { margin-top: 20px; padding: 16px; background: rgba(3, 7, 18, 0.45); border-radius: 14px; border: 1px dashed rgba(56, 189, 248, 0.28); }
         .notice-board .notice-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-        .notice-board .notice-header i { color: var(--pelo-gold); font-size: 1rem; }
-        .notice-board .notice-header span { font-size: 0.7rem; font-weight: 700; color: var(--pelo-gold); }
-        .notice-board .notice-header .badge { font-size: 0.45rem; color: var(--text-muted); background: rgba(0,0,0,0.2); padding: 2px 10px; border-radius: 20px; margin-left: auto; }
-        .notice-content { font-size: 0.65rem; color: var(--text-secondary); max-height: 80px; overflow-y: auto; }
-        .notice-content p { margin-bottom: 4px; }
+        .notice-board .notice-header i { color: var(--gold); font-size: 1rem; }
+        .notice-board .notice-header span { font-size: 0.75rem; font-weight: 700; color: var(--gold); }
+        .notice-board .notice-header .badge { font-size: 0.6rem; color: var(--secondary); background: rgba(16, 185, 129, 0.14); padding: 2px 10px; border-radius: 20px; margin-left: auto; }
+        .notice-content { font-size: 0.75rem; color: var(--text-secondary); max-height: 95px; overflow-y: auto; line-height: 1.5; }
+        .notice-content p { margin-bottom: 5px; }
         .notice-content strong { color: var(--text-primary); }
 
-        /* ===== RESPONSIVE ===== */
         @media (max-width: 768px) {
             .container { padding: 10px; }
             .form-row-2 { grid-template-columns: 1fr; }
-            .form-row-3 { grid-template-columns: 1fr 1fr; }
+            .form-row-3 { grid-template-columns: 1fr; }
             .impact-grid { grid-template-columns: 1fr 1fr; }
-            .header { flex-wrap: wrap; }
             .glass-card { padding: 16px; }
-            #map { height: 200px; }
-            .entry-item { flex-wrap: wrap; gap: 6px; }
+            #map { height: 210px; }
             .header-logo { height: 50px; }
             .footer-logo { height: 32px; }
-            .login-card { padding: 28px 20px; }
-            .login-logo { max-width: 150px; }
+            .login-card { padding: 26px 18px; }
         }
     </style>
 </head>
 <body>
+    <div id="particles-js"></div>
 
     <!-- ============================================================
     LOGIN OVERLAY
     ============================================================ -->
     <div id="loginOverlay">
         <div class="login-card">
-            <img src="https://i.postimg.cc/KvmJMsTk/pelo-transparent-logo.png" alt="Pelo Waste Management" class="login-logo" onerror="this.src='https://i.postimg.cc/T114NczG/pelo-recovery-image-removebg-preview.png'">
+            <img src="https://i.postimg.cc/KvmJMsTk/pelo-transparent-logo.png" alt="Pelo Waste Management" class="login-logo">
             <div class="login-title">Pelo Community Recycling Hub</div>
-            <div class="login-subtitle">Community Collection Network</div>
+            <div class="login-subtitle">COMMUNITY COLLECTION &amp; CONTAINER DEPOSIT NETWORK</div>
 
             <button class="btn-login btn-google" id="googleSignInBtn">
-                <i class="fab fa-google" style="font-size:1.1rem;"></i> Sign in with Google
+                <i class="fab fa-google"></i> Sign in with Google
             </button>
 
             <div class="login-divider">or</div>
 
             <button class="btn-login btn-demo" id="demoLoginBtn">
-                <i class="fas fa-user-astronaut"></i> Continue as Guest (Demo)
+                <i class="fas fa-user-check"></i> Continue as Guest (Demo)
             </button>
 
             <button class="btn-login btn-register" id="openRegisterBtn">
@@ -317,8 +349,8 @@
     REGISTRATION MODAL
     ============================================================ -->
     <div id="registerModal">
-        <div class="login-card" style="max-width:400px;">
-            <h2 style="font-size:1.3rem; margin-bottom:16px; color:var(--pelo-gold);">🌍 Create Account</h2>
+        <div class="login-card" style="max-width:420px;">
+            <h2 style="font-size:1.3rem; margin-bottom:14px; color:var(--primary);">Create Community Account</h2>
             <form id="registerForm" onsubmit="registerUser(event)">
                 <div class="form-group">
                     <label>Full Name <span class="required">*</span></label>
@@ -334,7 +366,7 @@
                 </div>
                 <div class="form-group">
                     <label>Community / Area <span class="required">*</span></label>
-                    <input type="text" id="regArea" placeholder="e.g. Watville, Daveyton, eMalahleni" required>
+                    <input type="text" id="regArea" placeholder="e.g. Watville, Daveyton, Benoni" required>
                 </div>
                 <button type="submit" class="btn-primary" style="margin-top:10px;">
                     <i class="fas fa-user-plus"></i> Create Account — Join Pelo
@@ -351,12 +383,12 @@
     COLLECTOR REGISTRATION MODAL
     ============================================================ -->
     <div id="collectorRegisterModal">
-        <div class="login-card" style="max-width:400px;">
-            <h2 style="font-size:1.3rem; margin-bottom:16px; color:var(--pelo-gold);">
-                <i class="fas fa-hand-holding-heart"></i> Register to be a Collector
+        <div class="login-card" style="max-width:430px;">
+            <h2 style="font-size:1.25rem; margin-bottom:8px; color:var(--secondary);">
+                <i class="fas fa-hand-holding-heart"></i> Register as a Collector
             </h2>
-            <p style="font-size:0.7rem; color:var(--text-secondary); margin-bottom:16px;">
-                Join the Pelo network. Help collect waste, earn from recycling, and build a greener Africa.
+            <p style="font-size:0.75rem; color:var(--text-secondary); margin-bottom:14px;">
+                Join the Pelo network to log container collections and earn recycling incentives.
             </p>
             <form id="collectorRegisterForm" onsubmit="registerCollector(event)">
                 <div class="form-group">
@@ -373,22 +405,22 @@
                 </div>
                 <div class="form-group">
                     <label>Community / Area <span class="required">*</span></label>
-                    <input type="text" id="colRegArea" placeholder="e.g. Watville, Daveyton" required>
+                    <input type="text" id="colRegArea" placeholder="e.g. Watville, Daveyton, Benoni" required>
                 </div>
                 <div class="form-group">
                     <label>Collection Experience</label>
                     <select id="colRegExperience">
-                        <option value="beginner">🌱 Beginner — Just starting</option>
-                        <option value="intermediate">🔄 Intermediate — Some experience</option>
-                        <option value="experienced">♻️ Experienced — Active collector</option>
-                        <option value="business">🏢 Business — I run a collection business</option>
+                        <option value="beginner">Beginner — Just starting</option>
+                        <option value="intermediate">Intermediate — Some experience</option>
+                        <option value="experienced">Experienced — Active collector</option>
+                        <option value="business">Business — Collection enterprise</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Why do you want to collect?</label>
-                    <textarea id="colRegReason" rows="3" placeholder="Tell us about your motivation..."></textarea>
+                    <label>Motivation / Notes</label>
+                    <textarea id="colRegReason" rows="2" placeholder="Tell us about your collection capacity..."></textarea>
                 </div>
-                <button type="submit" class="btn-primary" style="margin-top:10px; background: linear-gradient(135deg, var(--pelo-green), var(--pelo-gold));">
+                <button type="submit" class="btn-primary">
                     <i class="fas fa-check-circle"></i> Register as Collector
                 </button>
                 <button type="button" class="btn-login btn-register" style="margin-top:10px;" id="closeCollectorRegisterBtn">
@@ -400,21 +432,81 @@
     </div>
 
     <!-- ============================================================
+    CONTAINER REGISTRATION MODAL (POST /api/v1/containers/register)
+    ============================================================ -->
+    <div id="containerRegisterModal">
+        <div class="login-card" style="max-width:430px;">
+            <h2 style="font-size:1.25rem; margin-bottom:8px; color:var(--violet);">
+                <i class="fas fa-box-open"></i> Register Deposit Container
+            </h2>
+            <p style="font-size:0.75rem; color:var(--text-secondary); margin-bottom:14px;">
+                Register a 25L, 50L, or 100L container into the Pelo Waste deposit loop.
+            </p>
+            <form id="containerRegisterForm" onsubmit="registerDepositContainer(event)">
+                <div class="form-group">
+                    <label>Container Size (Litres) <span class="required">*</span></label>
+                    <select id="regContainerSize" required>
+                        <option value="25">25 Litres</option>
+                        <option value="50">50 Litres</option>
+                        <option value="100">100 Litres</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Generator / Site ID <span class="required">*</span></label>
+                    <input type="text" id="regGeneratorId" placeholder="e.g. GEN-WATVILLE-01" required>
+                </div>
+                <div class="form-group">
+                    <label>Deposit Amount (ZAR) <span class="required">*</span></label>
+                    <input type="number" id="regDepositRand" value="100" min="0" step="1" required>
+                </div>
+                <button type="submit" id="btnRegisterContainerSubmit" class="btn-primary">
+                    <i class="fas fa-qrcode"></i> Issue Container &amp; QR ID
+                </button>
+                <button type="button" class="btn-login btn-register" style="margin-top:10px;" id="closeContainerRegisterBtn">
+                    <i class="fas fa-arrow-left"></i> Close
+                </button>
+            </form>
+            <div id="containerRegisterResult" class="sticker-info-box" style="text-align:left; margin-top:12px;"></div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    POPIA PRIVACY MODAL
+    ============================================================ -->
+    <div id="popiaModal">
+        <div class="login-card" style="max-width:520px; text-align:left;">
+            <h2 style="font-size:1.2rem; margin-bottom:10px; color:var(--primary);">
+                <i class="fas fa-shield-alt"></i> Privacy Notice &middot; POPIA Compliance
+            </h2>
+            <p style="font-size:0.82rem; color:var(--text-secondary); line-height:1.55; margin-bottom:16px;">
+                Personal details, site contacts, container QR identifiers, GPS coordinates, and proof photos submitted
+                through the Pelo Community Recycling Hub are processed strictly under South Africa's Protection of Personal
+                Information Act (POPIA) for waste recovery logistics, deposit reconciliation, and environmental impact reporting.
+                All operational records route via MindTech Industries (mindtech.industriesai@gmail.com).
+            </p>
+            <button type="button" class="btn-secondary" id="closePopiaBtn">Close</button>
+        </div>
+    </div>
+
+    <!-- ============================================================
     MAIN APP
     ============================================================ -->
     <div id="appContainer" class="container">
 
         <!-- ===== HEADER ===== -->
         <header class="header">
-            <img src="https://i.postimg.cc/KvmJMsTk/pelo-transparent-logo.png" alt="Pelo Waste Management" class="header-logo" onerror="this.src='https://i.postimg.cc/T114NczG/pelo-recovery-image-removebg-preview.png'">
+            <img src="https://i.postimg.cc/KvmJMsTk/pelo-transparent-logo.png" alt="Pelo Waste Management" class="header-logo">
             <div class="header-text">
                 <h1>Pelo Community Recycling Hub</h1>
-                <p>Community Collection Network · Waste Drop-Off</p>
+                <p>COMMUNITY COLLECTION NETWORK · QR DEPOSIT &amp; DROP-OFF</p>
             </div>
             <div class="header-user">
-                <span id="userNameDisplay">Guest</span>
-                <button class="btn-collector-register" id="openCollectorRegisterBtn">
-                    <i class="fas fa-user-plus"></i> Register to be a Collector
+                <span id="userNameDisplay" style="font-family:var(--font-mono); color:var(--primary);">Guest</span>
+                <button class="btn-pill-action violet" id="openContainerRegisterBtn">
+                    <i class="fas fa-box"></i> Register Container
+                </button>
+                <button class="btn-pill-action" id="openCollectorRegisterBtn">
+                    <i class="fas fa-user-plus"></i> Become a Collector
                 </button>
                 <button class="btn-logout" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
             </div>
@@ -427,28 +519,36 @@
         </div>
 
         <!-- ============================================================
-        MAIN DATA COLLECTION FORM — ALWAYS VISIBLE
+        MAIN DATA COLLECTION FORM
         ============================================================ -->
         <div class="glass-card">
             <div class="card-header">
                 <i class="fas fa-clipboard-list"></i>
-                <h3>New Entry</h3>
+                <h3>New Collection &amp; Site Entry</h3>
                 <span class="count-badge" id="entryCount">0 entries</span>
             </div>
 
             <form id="dataForm" onsubmit="submitEntry(event)">
 
-                <!-- QR SCANNER SECTION -->
+                <!-- QR SCANNER & STICKER LOOKUP -->
                 <div class="form-group">
-                    <label>Container ID (Scan or Type)</label>
+                    <label>Container ID (Scan Camera, Upload QR Image, or Type)</label>
                     <div class="qr-scan-container">
-                        <input type="text" id="containerId" placeholder="e.g., C-12345" />
+                        <input type="text" id="containerId" placeholder="e.g., CONT-25L-001" />
                         <button type="button" class="btn-scan" id="btnStartScan" onclick="startScanner()">
-                            <i class="fas fa-qrcode"></i> Scan QR
+                            <i class="fas fa-camera"></i> Scan QR
+                        </button>
+                        <label class="btn-scan" style="margin:0; text-transform:none; font-family:var(--font-exo); cursor:pointer;">
+                            <i class="fas fa-file-image"></i> QR Image
+                            <input type="file" id="qrImageFile" accept="image/*" style="display:none;" onchange="scanQrFromFile(event)" />
+                        </label>
+                        <button type="button" class="btn-scan" onclick="lookupQrSticker()">
+                            <i class="fas fa-tag"></i> Verify Sticker
                         </button>
                     </div>
                     <div id="qr-reader"></div>
-                    <div style="font-size:11px; color:var(--primary); margin-top:6px;" id="scanStatus"></div>
+                    <div style="font-size:0.72rem; color:var(--primary); margin-top:6px; font-family:var(--font-mono);" id="scanStatus"></div>
+                    <div id="stickerInfoBox" class="sticker-info-box"></div>
                 </div>
 
                 <div class="form-group">
@@ -484,32 +584,38 @@
 
                 <div class="form-group">
                     <label>Area / Community <span class="required">*</span></label>
-                    <input type="text" id="area" placeholder="e.g. Watville, Daveyton, eMalahleni" required>
+                    <input type="text" id="area" placeholder="e.g. Watville, Daveyton, Benoni" required>
                 </div>
 
                 <div class="form-group">
-                    <label>Full Address / GPS</label>
-                    <input type="text" id="address" placeholder="Street address or GPS coordinates">
+                    <label>Full Address / Site Landmark</label>
+                    <input type="text" id="address" placeholder="Street address or landmark">
                 </div>
 
                 <div class="form-row-3">
                     <div class="form-group">
                         <label>Cooking Oil (L) <span class="required">*</span></label>
-                        <input type="number" id="oilVolume" placeholder="e.g. 200" required min="0">
+                        <input type="number" id="oilVolume" placeholder="e.g. 25" required min="0" step="0.1">
                     </div>
                     <div class="form-group">
                         <label>Engine Oil (L)</label>
-                        <input type="number" id="engineOil" placeholder="e.g. 50" min="0">
+                        <input type="number" id="engineOil" placeholder="e.g. 50" min="0" step="0.1">
                     </div>
                     <div class="form-group">
                         <label>Other Waste (kg)</label>
-                        <input type="number" id="otherVolume" placeholder="e.g. 30" min="0">
+                        <input type="number" id="otherVolume" placeholder="e.g. 30" min="0" step="0.1">
                     </div>
                 </div>
 
                 <div class="form-group">
+                    <label>Proof Photo (Optional — Encoded for Collection Log)</label>
+                    <input type="file" id="proofPhotoInput" accept="image/*" capture="environment" onchange="handleProofPhoto(event)">
+                    <img id="proofPhotoPreview" alt="Collection proof preview" class="photo-preview">
+                </div>
+
+                <div class="form-group">
                     <label>Waste Type(s) Collected</label>
-                    <select id="wasteType" multiple style="height:80px;">
+                    <select id="wasteType" multiple style="height:84px;">
                         <option value="cooking_oil">🟢 Used Cooking Oil</option>
                         <option value="engine_oil">🟡 Used Engine Oil</option>
                         <option value="diesel">⛽ Used Diesel/Petrol</option>
@@ -521,7 +627,7 @@
                         <option value="ewaste">💻 Electronic Waste</option>
                         <option value="other">📌 Other</option>
                     </select>
-                    <span style="font-size:0.55rem; color:var(--text-muted);">Hold Ctrl (Cmd) to select multiple</span>
+                    <span style="font-size:0.65rem; color:var(--text-muted);">Hold Ctrl (Cmd) to select multiple</span>
                 </div>
 
                 <div class="form-row-2">
@@ -553,7 +659,7 @@
 
                 <div class="form-section-title">
                     <i class="fas fa-shield-alt"></i> Community Safety Contacts
-                    <span style="font-size:0.5rem; color:var(--text-muted); font-weight:400; text-transform:none; margin-left:4px;">(optional)</span>
+                    <span style="font-size:0.62rem; color:var(--text-muted); font-weight:400;">(optional)</span>
                 </div>
 
                 <div class="form-row-3">
@@ -591,28 +697,41 @@
                     <textarea id="notes" placeholder="Any additional information..."></textarea>
                 </div>
 
+                <div class="map-toolbar">
+                    <div class="map-hint">
+                        <i class="fas fa-map-pin"></i> Click on the map to drop a pin or capture live device GPS
+                    </div>
+                    <button type="button" class="btn-secondary" onclick="useDeviceGps()">
+                        <i class="fas fa-location-crosshairs"></i> Use Current GPS
+                    </button>
+                </div>
                 <div id="map"></div>
-                <div class="map-hint">
-                    <i class="fas fa-map-pin"></i> Click on the map to drop a pin — coordinates will be captured
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label>Latitude</label>
+                        <input type="text" id="latitude" placeholder="-26.194000" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Longitude</label>
+                        <input type="text" id="longitude" placeholder="28.241000" readonly>
+                    </div>
                 </div>
 
-                <input type="hidden" id="latitude" value="">
-                <input type="hidden" id="longitude" value="">
-
                 <button type="submit" class="btn-primary" id="submitBtn">
-                    <i class="fas fa-check-circle"></i> Submit Entry
+                    <i class="fas fa-check-circle"></i> Submit Entry &amp; Log Collection
                 </button>
             </form>
         </div>
 
         <!-- ============================================================
-        COMMUNITY SECTION — HIDDEN UNTIL REGISTERED/LOGGED IN
+        COMMUNITY SECTION — VISIBLE AFTER LOGIN / REGISTRATION
         ============================================================ -->
-        <div id="communitySection" class="glass-card" style="border-color: var(--pelo-gold); background: linear-gradient(135deg, rgba(15,25,45,0.40), rgba(27,77,61,0.25));">
-            <div class="card-header" style="border-bottom-color: rgba(200,164,80,0.2);">
-                <i class="fas fa-hands-helping" style="color: var(--pelo-gold);"></i>
-                <h3 style="color: var(--pelo-gold);">🌍 Community Collection Network</h3>
-                <span class="count-badge" style="background: rgba(200,164,80,0.12); color: var(--pelo-gold);">
+        <div id="communitySection" class="glass-card">
+            <div class="card-header">
+                <i class="fas fa-hands-helping"></i>
+                <h3>Community Collection Network</h3>
+                <span class="count-badge">
                     <i class="fas fa-leaf"></i> Green Impact
                 </span>
             </div>
@@ -620,7 +739,7 @@
             <!-- ENVIRONMENTAL IMPACT STATS -->
             <div class="impact-grid">
                 <div class="impact-card">
-                    <div class="value gold" id="totalOilCollected">0</div>
+                    <div class="value gold" id="totalOilCollected">0L</div>
                     <div class="label">Litres Cooking Oil</div>
                 </div>
                 <div class="impact-card">
@@ -632,25 +751,25 @@
                     <div class="label">Communities</div>
                 </div>
                 <div class="impact-card">
-                    <div class="value primary" id="totalCO2Saved">0</div>
+                    <div class="value violet" id="totalCO2Saved">0kg</div>
                     <div class="label">kg CO₂ Prevented</div>
                 </div>
             </div>
 
             <!-- COMMUNITY ENQUIRY FORM -->
-            <div style="background: rgba(0,0,0,0.15); border-radius: 16px; padding: 20px; margin-top: 10px; border: 1px solid var(--glass-border);">
-                <h4 style="color: var(--pelo-gold); margin-bottom: 12px; font-size: 1rem;">
-                    <i class="fas fa-paper-plane"></i> Let's Build a Greener Future — Get Involved
+            <div style="background: rgba(3, 7, 18, 0.55); border-radius: 16px; padding: 20px; margin-top: 10px; border: 1px solid var(--glass-border);">
+                <h4 style="color: var(--primary); margin-bottom: 8px; font-size: 1rem;">
+                    <i class="fas fa-paper-plane"></i> Build a Greener Future — Get Involved
                 </h4>
-                <p style="font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 16px;">
-                    Request a collection, partner with us, or share your environmental initiative. We'll respond within 24 hours.
+                <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 16px;">
+                    Request a collection, partner with us, or share your environmental initiative. We respond within 24 hours.
                 </p>
 
                 <form id="communityEnquiryForm" action="https://formsubmit.co/mindtech.industriesai@gmail.com" method="POST" onsubmit="submitEnquiry(event)">
                     <input type="hidden" name="_captcha" value="false">
                     <input type="hidden" name="_subject" value="Pelo Community Enquiry — New Request">
                     <input type="hidden" name="_template" value="table">
-                    <input type="hidden" name="_autoresponse" value="Thank you for contacting Pelo Data Collection. We'll respond within 24 hours. WhatsApp: +27 60 300 4859">
+                    <input type="hidden" name="_autoresponse" value="Thank you for contacting Pelo Community Recycling Hub. We will respond within 24 hours. WhatsApp: +27 60 300 4859">
                     <input type="hidden" name="_cc" value="mindtech.industriesai@gmail.com">
 
                     <div class="form-row-2">
@@ -679,33 +798,32 @@
                         <label><i class="fas fa-comment"></i> How can we partner? <span class="required">*</span></label>
                         <select name="enquiryType" id="enquiryType" required>
                             <option value="">— Select enquiry type —</option>
-                            <option value="collection">🔄 Request Collection — I have waste to donate</option>
-                            <option value="partner">🤝 Partnership — I want to collaborate</option>
-                            <option value="community">🌱 Community Initiative — I'm running a clean-up</option>
-                            <option value="supply">📦 Supply — I can supply waste materials</option>
-                            <option value="volunteer">🧑‍🤝‍🧑 Volunteer — I want to help</option>
-                            <option value="other">📌 Other — Let's talk</option>
+                            <option value="collection">Request Collection — I have waste to donate</option>
+                            <option value="partner">Partnership — I want to collaborate</option>
+                            <option value="community">Community Initiative — Running a clean-up</option>
+                            <option value="supply">Supply — I can supply waste materials</option>
+                            <option value="volunteer">Volunteer — I want to help</option>
+                            <option value="other">Other — Let's talk</option>
                         </select>
                     </div>
 
                     <div class="form-group">
-                        <label><i class="fas fa-recycle"></i> Your Message *</label>
-                        <textarea name="message" id="enquiryMessage" rows="4" placeholder="Tell us about your waste, your community, or your environmental initiative..." required></textarea>
+                        <label><i class="fas fa-recycle"></i> Your Message <span class="required">*</span></label>
+                        <textarea name="message" id="enquiryMessage" rows="3" placeholder="Tell us about your waste, your community, or your environmental initiative..." required></textarea>
                     </div>
 
-                    <button type="submit" class="btn-primary" style="background: linear-gradient(135deg, var(--pelo-green), var(--pelo-gold));">
+                    <button type="submit" class="btn-primary">
                         <i class="fas fa-rocket"></i> Send Enquiry — Join the Movement
                     </button>
                 </form>
 
-                <div id="enquirySuccess" style="display: none; margin-top: 16px; padding: 16px; background: rgba(0,255,136,0.06); border: 1px solid var(--success); border-radius: 14px; text-align: center;">
+                <div id="enquirySuccess" style="display: none; margin-top: 16px; padding: 16px; background: rgba(16, 185, 129, 0.1); border: 1px solid var(--success); border-radius: 14px; text-align: center;">
                     <p style="color: var(--success);">
                         <i class="fas fa-check-circle"></i>
-                        <strong>Enquiry sent successfully! 🌍</strong>
+                        <strong>Enquiry sent successfully!</strong>
                     </p>
-                    <p style="font-size: 0.65rem; color: var(--text-secondary); margin-top: 6px;">
-                        Thank you for being part of the solution. Our team will respond within 24 hours.
-                        <br>For urgent matters: WhatsApp +27 60 300 4859
+                    <p style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 6px;">
+                        Our team will respond within 24 hours. Urgent WhatsApp: +27 60 300 4859
                     </p>
                 </div>
             </div>
@@ -718,9 +836,9 @@
                     <span class="badge">Live</span>
                 </div>
                 <div class="notice-content" id="noticeBoard">
-                    <p>🌱 <strong>Pelo Recovery</strong> — Collecting used cooking oil from <strong>Watville</strong> this Friday. Call +27 82 555 1234 to donate.</p>
-                    <p>♻️ <strong>Community Clean-Up</strong> — Daveyton this Saturday. Meet at 8am at the community centre.</p>
-                    <p>💡 <strong>Did you know?</strong> 1 litre of used oil can be converted into 0.8 litres of biofuel. Every drop counts!</p>
+                    <p><strong>Pelo Recovery</strong> — Collecting used cooking oil from <strong>Watville</strong> this Friday. Call +27 82 555 1234 to schedule drop-off.</p>
+                    <p><strong>Community Clean-Up</strong> — Daveyton this Saturday at 08:00 at the community centre.</p>
+                    <p><strong>Biofuel Impact</strong> — 1 litre of used cooking oil converts into 0.8 litres of clean biofuel.</p>
                 </div>
             </div>
         </div>
@@ -736,31 +854,31 @@
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
                 <button class="btn-secondary" onclick="exportCSV()"><i class="fas fa-file-export"></i> Export CSV</button>
                 <button class="btn-secondary" onclick="syncEntries()"><i class="fas fa-sync-alt"></i> Sync Now</button>
-                <button class="btn-secondary" onclick="clearAllEntries()" style="color:var(--danger);border-color:rgba(239,71,111,0.15);"><i class="fas fa-trash"></i> Clear All</button>
+                <button class="btn-secondary" onclick="clearAllEntries()" style="color:var(--danger);border-color:rgba(244,63,94,0.25);"><i class="fas fa-trash"></i> Clear All</button>
             </div>
 
             <div id="entriesList" class="entries-list">
-                <p style="color:var(--text-secondary); font-size:0.75rem; text-align:center; padding:20px 0;">
+                <p style="color:var(--text-secondary); font-size:0.78rem; text-align:center; padding:20px 0;">
                     No entries yet. Submit your first site above.
                 </p>
             </div>
         </div>
 
-        <!-- ===== FOOTER ===== -->
-        <div class="footer">
+        <!-- ===== 3-LOGO FOOTER ===== -->
+        <footer class="footer">
             <div class="footer-logos">
                 <img src="https://i.postimg.cc/zXW78GNH/Mind-Tech-Transparent-Logo.png" alt="MindTech Industries" class="footer-logo" onerror="this.style.display='none'">
                 <img src="https://i.postimg.cc/T3ytnBqN/KD-LOGO-IMAGE-removebg-preview.png" alt="KD Concepts" class="footer-logo" onerror="this.style.display='none'">
                 <img src="https://raw.githubusercontent.com/mindtechindustriesai-alt/my-images/main/pelo_community_final_image-removebg-preview.png" alt="PELO Recovery" class="footer-logo" onerror="this.style.display='none'">
             </div>
-            <div class="copyright">© 2026 Pelo Community Recycling Hub · Powered by MindTech Industries · All data flows to mindtech.industriesai@gmail.com</div>
-        </div>
+            <div class="copyright">&copy; 2026 Pelo Community Recycling Hub &middot; Powered by MindTech Industries</div>
+            <div>
+                <button type="button" class="popia-btn" id="openPopiaBtn">Privacy Notice &middot; POPIA Compliance</button>
+            </div>
+        </footer>
 
     </div>
 
-    <!-- ============================================================
-    JAVASCRIPT — COMPLETE WITH FIRESTORE + NEW BACKEND
-    ============================================================ -->
     <script>
         // ============================================================
         // FIREBASE CONFIGURATION
@@ -778,16 +896,12 @@
         const auth = firebase.auth();
         const db = firebase.firestore();
         auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
-        
-        // Offline Persistence
-        db.settings({ cacheSizeBytes: firebase.firestore.CACHE_SIZE_UNLIMITED });
         db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
         // ============================================================
-        // NEW PRODUCTION BACKEND
+        // PRODUCTION BACKEND ENDPOINT
         // ============================================================
         const BACKEND_URL = 'https://pelo-waste-backend.onrender.com';
-        const API_KEY = 'YOUR_API_KEY_HERE'; // Placeholder for x-api-key
 
         // ============================================================
         // STATE
@@ -800,6 +914,20 @@
         let isDemo = false;
         let authResolved = false;
         let html5QrCode = null;
+        let proofPhotoBase64 = "";
+
+        if (window.particlesJS) {
+            particlesJS("particles-js", {
+                particles: {
+                    number: { value: 24, density: { enable: true, value_area: 900 } },
+                    color: { value: ["#38bdf8", "#10b981", "#8B5CF6"] },
+                    opacity: { value: 0.3, random: true },
+                    size: { value: 2.5, random: true },
+                    line_linked: { enable: true, distance: 140, color: "#38bdf8", opacity: 0.12, width: 1 },
+                    move: { enable: true, speed: 1.0 }
+                }
+            });
+        }
 
         // ============================================================
         // SCREEN MANAGEMENT
@@ -808,11 +936,15 @@
             const loginOverlay = document.getElementById('loginOverlay');
             const registerModal = document.getElementById('registerModal');
             const collectorRegisterModal = document.getElementById('collectorRegisterModal');
+            const containerRegisterModal = document.getElementById('containerRegisterModal');
+            const popiaModal = document.getElementById('popiaModal');
             const appContainer = document.getElementById('appContainer');
 
             loginOverlay.classList.remove('hidden');
             registerModal.classList.remove('visible');
             collectorRegisterModal.classList.remove('visible');
+            containerRegisterModal.classList.remove('visible');
+            popiaModal.classList.remove('visible');
             appContainer.classList.remove('visible');
 
             if (screen === 'login') {
@@ -820,7 +952,17 @@
             } else if (screen === 'register') {
                 registerModal.classList.add('visible');
             } else if (screen === 'collectorRegister') {
+                loginOverlay.classList.add('hidden');
+                appContainer.classList.add('visible');
                 collectorRegisterModal.classList.add('visible');
+            } else if (screen === 'containerRegister') {
+                loginOverlay.classList.add('hidden');
+                appContainer.classList.add('visible');
+                containerRegisterModal.classList.add('visible');
+            } else if (screen === 'popia') {
+                loginOverlay.classList.add('hidden');
+                appContainer.classList.add('visible');
+                popiaModal.classList.add('visible');
             } else if (screen === 'app') {
                 loginOverlay.classList.add('hidden');
                 appContainer.classList.add('visible');
@@ -830,7 +972,7 @@
 
         function checkAndShowCommunity() {
             const communitySection = document.getElementById('communitySection');
-            if (currentUser && (isDemo || !isDemo)) {
+            if (currentUser) {
                 communitySection.classList.add('visible');
                 updateEnvironmentalStats();
             } else {
@@ -839,22 +981,11 @@
         }
 
         // ============================================================
-        // DOM REFS
-        // ============================================================
-        const googleBtn = document.getElementById('googleSignInBtn');
-        const demoBtn = document.getElementById('demoLoginBtn');
-        const openRegisterBtn = document.getElementById('openRegisterBtn');
-        const closeRegisterBtn = document.getElementById('closeRegisterBtn');
-        const openCollectorRegisterBtn = document.getElementById('openCollectorRegisterBtn');
-        const closeCollectorRegisterBtn = document.getElementById('closeCollectorRegisterBtn');
-        const logoutBtn = document.getElementById('logoutBtn');
-        const loginError = document.getElementById('loginError');
-
-        // ============================================================
         // AUTH FUNCTIONS
         // ============================================================
         function loginWithGoogle() {
-            loginError.textContent = '⏳ Signing in...';
+            const loginError = document.getElementById('loginError');
+            loginError.textContent = 'Signing in...';
             const provider = new firebase.auth.GoogleAuthProvider();
             auth.signInWithPopup(provider)
                 .then((result) => {
@@ -866,10 +997,10 @@
                     showScreen('app');
                     loadEntries();
                     loadUserData();
-                    showToast('✅ Welcome, ' + (currentUser.displayName || 'User') + '!');
+                    showToast('Welcome, ' + (currentUser.displayName || 'User') + '!', 'success');
                 })
                 .catch((error) => {
-                    loginError.textContent = '❌ ' + error.message;
+                    loginError.textContent = error.message;
                 });
         }
 
@@ -877,11 +1008,11 @@
             currentUser = { uid: 'demo_' + Date.now(), displayName: 'Guest User', email: 'guest@pelorecovery.co.za' };
             isDemo = true;
             authResolved = true;
-            loginError.textContent = '';
-            document.getElementById('userNameDisplay').textContent = '👤 Guest User';
+            document.getElementById('loginError').textContent = '';
+            document.getElementById('userNameDisplay').textContent = 'Guest User';
             showScreen('app');
             loadEntries();
-            showToast('👋 Welcome, Guest! Your data is saved locally.');
+            showToast('Welcome, Guest! Data is saved locally and synced.', 'info');
         }
 
         function registerUser(event) {
@@ -892,7 +1023,7 @@
             const area = document.getElementById('regArea').value.trim();
 
             if (!name || !email || !phone || !area) {
-                document.getElementById('registerError').textContent = '⚠️ All fields are required.';
+                document.getElementById('registerError').textContent = 'All fields are required.';
                 return;
             }
 
@@ -900,34 +1031,30 @@
             formData.append('_subject', 'Pelo Registration — New User');
             formData.append('_captcha', 'false');
             formData.append('_template', 'table');
-            formData.append('_autoresponse', 'Thank you for registering with Pelo Community Recycling Hub. Welcome to the community!');
+            formData.append('_autoresponse', 'Thank you for registering with Pelo Community Recycling Hub.');
             formData.append('_cc', 'mindtech.industriesai@gmail.com');
             formData.append('name', name);
             formData.append('email', email);
             formData.append('phone', phone);
             formData.append('area', area);
-            formData.append('source', 'Registration Modal');
 
             fetch('https://formsubmit.co/mindtech.industriesai@gmail.com', { method: 'POST', body: formData }).catch(() => {});
 
             db.collection('users').doc(email).set({
-                name: name,
-                email: email,
-                phone: phone || '',
-                area: area || '',
+                name, email, phone, area,
                 registeredAt: firebase.firestore.FieldValue.serverTimestamp(),
                 isDemo: false
             }).then(() => {
                 document.getElementById('registerError').textContent = '';
-                currentUser = { uid: 'registered_' + email, displayName: name, email: email };
+                currentUser = { uid: 'registered_' + email, displayName: name, email };
                 isDemo = true;
                 authResolved = true;
-                document.getElementById('userNameDisplay').textContent = '👤 ' + name;
+                document.getElementById('userNameDisplay').textContent = name;
                 showScreen('app');
-                showToast('✅ Account created! Welcome, ' + name + '!');
+                showToast('Account created! Welcome, ' + name + '!', 'success');
                 loadEntries();
             }).catch((error) => {
-                document.getElementById('registerError').textContent = '❌ ' + error.message;
+                document.getElementById('registerError').textContent = error.message;
             });
         }
 
@@ -941,16 +1068,12 @@
             const reason = document.getElementById('colRegReason').value.trim();
 
             if (!name || !email || !phone || !area) {
-                document.getElementById('collectorRegisterError').textContent = '⚠️ All required fields must be filled.';
+                document.getElementById('collectorRegisterError').textContent = 'All required fields must be filled.';
                 return;
             }
 
             db.collection('collectors').doc(email).set({
-                name: name,
-                email: email,
-                phone: phone,
-                area: area,
-                experience: experience,
+                name, email, phone, area, experience,
                 reason: reason || 'Not specified',
                 registeredAt: firebase.firestore.FieldValue.serverTimestamp(),
                 status: 'active'
@@ -958,11 +1081,69 @@
                 document.getElementById('collectorRegisterError').textContent = '';
                 document.getElementById('collectorRegisterForm').reset();
                 showScreen('app');
-                showToast('✅ You are now registered as a Pelo Collector! 🌍');
-                addCommunityNotice(`🎉 New Collector: <strong>${name}</strong> from ${area} — Welcome to the Pelo network!`);
+                showToast('Registered as a Pelo Collector!', 'success');
+                addCommunityNotice(`New Collector: <strong>${escapeHtml(name)}</strong> from ${escapeHtml(area)} joined the network.`);
             }).catch((error) => {
-                document.getElementById('collectorRegisterError').textContent = '❌ ' + error.message;
+                document.getElementById('collectorRegisterError').textContent = error.message;
             });
+        }
+
+        // ============================================================
+        // REGISTER DEPOSIT CONTAINER (POST /api/v1/containers/register)
+        // ============================================================
+        async function registerDepositContainer(event) {
+            event.preventDefault();
+            const sizeLitres = parseInt(document.getElementById('regContainerSize').value, 10);
+            const generatorId = document.getElementById('regGeneratorId').value.trim();
+            const depositRand = parseFloat(document.getElementById('regDepositRand').value) || 0;
+            const submitBtn = document.getElementById('btnRegisterContainerSubmit');
+            const resultBox = document.getElementById('containerRegisterResult');
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registering...';
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/v1/containers/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        size_litres: sizeLitres,
+                        generator_id: generatorId,
+                        deposit_rand: depositRand
+                    })
+                });
+
+                const rawText = await res.text();
+                let data;
+                try { data = JSON.parse(rawText); } catch { data = { raw: rawText }; }
+
+                if (!res.ok) {
+                    throw new Error(data.detail ? JSON.stringify(data.detail) : `HTTP ${res.status}`);
+                }
+
+                const issuedId = data.container_id || data.id || ('CONT-' + sizeLitres + 'L-' + Date.now());
+                document.getElementById('containerId').value = issuedId;
+
+                await db.collection('containers').doc(String(issuedId)).set({
+                    container_id: String(issuedId),
+                    size_litres: sizeLitres,
+                    generator_id: generatorId,
+                    deposit_rand: depositRand,
+                    backend_response: data,
+                    created_at: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+
+                resultBox.style.display = 'block';
+                resultBox.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+                showToast('Container registered and linked to form!', 'success');
+            } catch (err) {
+                resultBox.style.display = 'block';
+                resultBox.textContent = 'Registration error: ' + err.message;
+                showToast('Container registration failed: ' + err.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-qrcode"></i> Issue Container & QR ID';
+            }
         }
 
         function logout() {
@@ -974,7 +1155,7 @@
             authResolved = false;
             document.getElementById('communitySection').classList.remove('visible');
             showScreen('login');
-            showToast('👋 Logged out.');
+            showToast('Logged out.', 'info');
         }
 
         function loadUserData() {
@@ -988,9 +1169,6 @@
             }).catch(() => {});
         }
 
-        // ============================================================
-        // AUTH STATE LISTENER
-        // ============================================================
         auth.onAuthStateChanged((user) => {
             authResolved = true;
             if (user) {
@@ -1000,10 +1178,8 @@
                 showScreen('app');
                 loadEntries();
                 loadUserData();
-            } else {
-                if (!isDemo) {
-                    showScreen('login');
-                }
+            } else if (!isDemo) {
+                showScreen('login');
             }
         });
 
@@ -1014,20 +1190,30 @@
             }
         }, 3000);
 
-        // ============================================================
-        // EVENT LISTENERS
-        // ============================================================
-        googleBtn.addEventListener('click', loginWithGoogle);
-        demoBtn.addEventListener('click', loginAsDemo);
-        openRegisterBtn.addEventListener('click', () => showScreen('register'));
-        closeRegisterBtn.addEventListener('click', () => showScreen('login'));
-        openCollectorRegisterBtn.addEventListener('click', () => showScreen('collectorRegister'));
-        closeCollectorRegisterBtn.addEventListener('click', () => showScreen('app'));
-        logoutBtn.addEventListener('click', logout);
+        document.getElementById('googleSignInBtn').addEventListener('click', loginWithGoogle);
+        document.getElementById('demoLoginBtn').addEventListener('click', loginAsDemo);
+        document.getElementById('openRegisterBtn').addEventListener('click', () => showScreen('register'));
+        document.getElementById('closeRegisterBtn').addEventListener('click', () => showScreen('login'));
+        document.getElementById('openCollectorRegisterBtn').addEventListener('click', () => showScreen('collectorRegister'));
+        document.getElementById('closeCollectorRegisterBtn').addEventListener('click', () => showScreen('app'));
+        document.getElementById('openContainerRegisterBtn').addEventListener('click', () => showScreen('containerRegister'));
+        document.getElementById('closeContainerRegisterBtn').addEventListener('click', () => showScreen('app'));
+        document.getElementById('openPopiaBtn').addEventListener('click', () => showScreen('popia'));
+        document.getElementById('closePopiaBtn').addEventListener('click', () => showScreen('app'));
+        document.getElementById('logoutBtn').addEventListener('click', logout);
 
         // ============================================================
-        // QR SCANNER LOGIC
+        // QR SCANNER & STICKER LOOKUP (GET /api/v1/qr/{container_id})
         // ============================================================
+        function handleQrDecoded(decodedText) {
+            const cleanId = decodedText.trim();
+            document.getElementById('containerId').value = cleanId;
+            const scanStatus = document.getElementById('scanStatus');
+            scanStatus.textContent = `Scanned Container ID: ${cleanId}`;
+            scanStatus.style.color = 'var(--success)';
+            lookupQrSticker(cleanId);
+        }
+
         function startScanner() {
             const qrReaderDiv = document.getElementById('qr-reader');
             const scanStatus = document.getElementById('scanStatus');
@@ -1038,9 +1224,9 @@
                     html5QrCode.clear();
                     html5QrCode = null;
                     qrReaderDiv.style.display = 'none';
-                    btnScan.innerHTML = '<i class="fas fa-qrcode"></i> Scan QR';
+                    btnScan.innerHTML = '<i class="fas fa-camera"></i> Scan QR';
                     scanStatus.textContent = '';
-                }).catch(err => console.error(err));
+                }).catch(() => {});
                 return;
             }
 
@@ -1049,42 +1235,95 @@
             scanStatus.textContent = 'Initialising camera...';
 
             html5QrCode = new Html5Qrcode("qr-reader");
-            
             html5QrCode.start(
                 { facingMode: "environment" },
-                { fps: 10, qrbox: { width: 250, height: 250 } },
-                (decodedText, decodedResult) => {
-                    document.getElementById('containerId').value = decodedText;
-                    scanStatus.textContent = `✅ Scanned: ${decodedText}`;
-                    scanStatus.style.color = 'var(--success)';
-                    
+                { fps: 10, qrbox: { width: 240, height: 240 } },
+                (decodedText) => {
+                    handleQrDecoded(decodedText);
                     html5QrCode.stop().then(() => {
                         html5QrCode.clear();
                         html5QrCode = null;
                         qrReaderDiv.style.display = 'none';
-                        btnScan.innerHTML = '<i class="fas fa-qrcode"></i> Scan QR';
-                    });
+                        btnScan.innerHTML = '<i class="fas fa-camera"></i> Scan QR';
+                    }).catch(() => {});
                 },
-                (errorMessage) => {}
+                () => {}
             ).catch(err => {
-                scanStatus.textContent = `❌ Camera error: ${err}`;
+                scanStatus.textContent = `Camera error: ${err}`;
                 scanStatus.style.color = 'var(--danger)';
-                btnScan.innerHTML = '<i class="fas fa-qrcode"></i> Scan QR';
+                btnScan.innerHTML = '<i class="fas fa-camera"></i> Scan QR';
                 qrReaderDiv.style.display = 'none';
                 html5QrCode = null;
             });
+        }
+
+        async function scanQrFromFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const scanStatus = document.getElementById('scanStatus');
+            try {
+                const fileScanner = new Html5Qrcode("qr-reader");
+                const decoded = await fileScanner.scanFile(file, true);
+                handleQrDecoded(decoded);
+                showToast('QR code decoded from image!', 'success');
+            } catch (err) {
+                scanStatus.textContent = 'No QR code detected in selected image.';
+                scanStatus.style.color = 'var(--danger)';
+                showToast('Could not read QR code from image.', 'error');
+            }
+            event.target.value = '';
+        }
+
+        async function lookupQrSticker(explicitId = '') {
+            const cid = (explicitId || document.getElementById('containerId').value).trim();
+            const infoBox = document.getElementById('stickerInfoBox');
+            if (!cid) {
+                showToast('Enter or scan a Container ID first.', 'error');
+                return;
+            }
+            infoBox.style.display = 'block';
+            infoBox.textContent = `Querying sticker metadata for ${cid}...`;
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/v1/qr/${encodeURIComponent(cid)}`);
+                const text = await res.text();
+                let parsed;
+                try { parsed = JSON.parse(text); } catch { parsed = text; }
+                if (!res.ok) {
+                    throw new Error(typeof parsed === 'string' ? parsed : JSON.stringify(parsed));
+                }
+                infoBox.textContent = typeof parsed === 'string' ? parsed : JSON.stringify(parsed, null, 2);
+            } catch (err) {
+                infoBox.textContent = `Sticker lookup (${cid}): ${err.message}`;
+            }
+        }
+
+        function handleProofPhoto(event) {
+            const file = event.target.files && event.target.files[0];
+            const preview = document.getElementById('proofPhotoPreview');
+            if (!file) {
+                proofPhotoBase64 = "";
+                preview.style.display = 'none';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                proofPhotoBase64 = String(reader.result || "");
+                preview.src = proofPhotoBase64;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
         }
 
         // ============================================================
         // ENVIRONMENTAL IMPACT STATS
         // ============================================================
         function updateEnvironmentalStats() {
-            const totalOil = entries.reduce((sum, e) => sum + (parseInt(e.oilVolume) || 0), 0);
+            const totalOil = entries.reduce((sum, e) => sum + (parseFloat(e.oilVolume) || 0), 0);
             const totalSites = entries.length;
             const uniqueAreas = new Set(entries.map(e => e.area)).size;
             const co2Saved = Math.round(totalOil * 0.8 * 0.75);
 
-            document.getElementById('totalOilCollected').textContent = totalOil + 'L';
+            document.getElementById('totalOilCollected').textContent = Math.round(totalOil) + 'L';
             document.getElementById('totalSites').textContent = totalSites;
             document.getElementById('totalCommunities').textContent = uniqueAreas;
             document.getElementById('totalCO2Saved').textContent = co2Saved + 'kg';
@@ -1097,7 +1336,6 @@
             event.preventDefault();
             const form = document.getElementById('communityEnquiryForm');
             const successDiv = document.getElementById('enquirySuccess');
-
             const btn = form.querySelector('button[type="submit"]');
             const originalText = btn.innerHTML;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
@@ -1113,19 +1351,16 @@
                     btn.innerHTML = originalText;
                     btn.disabled = false;
                 }, 3000);
-                showToast('🌍 Enquiry sent! Together we\'re building a greener future.', 'success');
-                addCommunityNotice('💬 New enquiry submitted — Team is on it!');
+                showToast('Enquiry sent! Thank you for joining the network.', 'success');
+                addCommunityNotice('New community enquiry submitted — Team reviewing.');
             })
             .catch(() => {
                 btn.innerHTML = originalText;
                 btn.disabled = false;
-                showToast('❌ Something went wrong. Please try again.', 'error');
+                showToast('Could not send enquiry. Please try again.', 'error');
             });
         }
 
-        // ============================================================
-        // COMMUNITY NOTICE BOARD
-        // ============================================================
         function addCommunityNotice(notice) {
             const board = document.getElementById('noticeBoard');
             const p = document.createElement('p');
@@ -1158,16 +1393,11 @@
         window.addEventListener('online', updateOfflineStatus);
         window.addEventListener('offline', updateOfflineStatus);
 
-        // ============================================================
-        // LOAD ENTRIES
-        // ============================================================
         function loadEntries() {
             try {
                 const saved = localStorage.getItem('pelo_data_entries');
-                if (saved) {
-                    entries = JSON.parse(saved);
-                }
-            } catch(e) {
+                entries = saved ? JSON.parse(saved) : [];
+            } catch {
                 entries = [];
             }
             renderEntries();
@@ -1187,39 +1417,31 @@
             }
         }
 
-        // ============================================================
-        // RENDER ENTRIES
-        // ============================================================
         function renderEntries() {
             const container = document.getElementById('entriesList');
-
             if (entries.length === 0) {
-                container.innerHTML = `
-                    <p style="color:var(--text-secondary); font-size:0.75rem; text-align:center; padding:20px 0;">
-                        No entries yet. Submit your first site above.
-                    </p>
-                `;
+                container.innerHTML = `<p style="color:var(--text-secondary); font-size:0.78rem; text-align:center; padding:20px 0;">No entries yet. Submit your first site above.</p>`;
                 return;
             }
 
+            const siteTypeLabels = {
+                'mechanic': 'Mechanic', 'generator': 'Generator', 'garage': 'Garage',
+                'mine': 'Mine', 'fastfood': 'Fast Food', 'kota': 'Kota / Amagwinya',
+                'roadhouse': 'Roadhouse', 'spaza': 'Spaza / Tuck Shop', 'other': 'Other'
+            };
+
             let html = '';
             entries.forEach((entry, index) => {
-                const siteTypeLabels = {
-                    'mechanic': '🔧 Mechanic', 'generator': '⚡ Generator', 'garage': '🚗 Garage',
-                    'mine': '⛏️ Mine', 'fastfood': '🍔 Fast Food', 'kota': '🍟 Kota / Amagwinya',
-                    'roadhouse': '🏍️ Roadhouse', 'spaza': '🏪 Spaza / Tuck Shop', 'other': '📌 Other'
-                };
                 const typeLabel = siteTypeLabels[entry.siteType] || entry.siteType;
-                const syncStatus = entry.synced ? '✅ Synced' : '⏳ Pending sync';
+                const syncStatus = entry.synced ? 'Synced' : 'Pending sync';
 
                 html += `
                     <div class="entry-item" data-index="${index}">
                         <div class="entry-info">
                             <span class="name">${escapeHtml(entry.ownerName)}</span>
-                            <span class="details">${typeLabel} · ${escapeHtml(entry.contactPerson)} · ${escapeHtml(entry.phone)}</span>
-                            <span class="location">📍 ${escapeHtml(entry.area)} · ${escapeHtml(entry.oilVolume || 0)}L cooking oil</span>
-                            ${entry.containerId ? `<span class="location">📦 Container: ${escapeHtml(entry.containerId)}</span>` : ''}
-                            ${entry.userName ? `<span class="location">👤 ${escapeHtml(entry.userName)}</span>` : ''}
+                            <span class="details">${escapeHtml(typeLabel)} &middot; ${escapeHtml(entry.contactPerson)} &middot; ${escapeHtml(entry.phone)}</span>
+                            <span class="location">${escapeHtml(entry.area)} &middot; ${escapeHtml(String(entry.oilVolume || 0))}L cooking oil</span>
+                            ${entry.containerId ? `<span class="location">Container: ${escapeHtml(entry.containerId)}</span>` : ''}
                         </div>
                         <div class="entry-actions">
                             <span class="entry-status">${syncStatus}</span>
@@ -1228,32 +1450,25 @@
                     </div>
                 `;
             });
-
             container.innerHTML = html;
         }
 
         function escapeHtml(text) {
             if (!text) return '';
             const div = document.createElement('div');
-            div.textContent = text;
+            div.textContent = String(text);
             return div.innerHTML;
         }
 
-        // ============================================================
-        // UPDATE COUNTS
-        // ============================================================
         function updateCounts() {
             document.getElementById('entryCount').textContent = entries.length + ' entries';
             document.getElementById('submittedCount').textContent = entries.length + ' entries';
         }
 
-        // ============================================================
-        // SYNC ENTRIES
-        // ============================================================
         function syncEntries() {
             const pending = entries.filter(e => !e.synced);
-            if (pending.length === 0) { showToast('✅ All entries are already synced.', 'success'); return; }
-            if (isOffline) { showToast('⚠️ You are offline. Entries will sync when you are online.', 'error'); return; }
+            if (pending.length === 0) { showToast('All entries are already synced.', 'success'); return; }
+            if (isOffline) { showToast('You are offline. Entries will sync when online.', 'error'); return; }
 
             let syncedCount = 0;
             pending.forEach((entry, idx) => {
@@ -1261,16 +1476,16 @@
                     if (success) { entry.synced = true; syncedCount++; }
                     if (idx === pending.length - 1) {
                         saveEntries();
-                        showToast(`✅ Synced ${syncedCount} of ${pending.length} entries.`, 'success');
+                        showToast(`Synced ${syncedCount} of ${pending.length} entries.`, 'success');
                     }
                 });
             });
         }
 
         // ============================================================
-        // SUBMIT ENTRY — WITH NEW BACKEND & USER IDENTIFICATION
+        // SUBMIT ENTRY -> POST /api/v1/collection/log + FIRESTORE + EMAIL
         // ============================================================
-        function submitEntry(event) {
+        async function submitEntry(event) {
             event.preventDefault();
 
             const containerId = document.getElementById('containerId').value.trim() || ('HUB-' + Date.now());
@@ -1280,13 +1495,13 @@
             const phoneNumber = document.getElementById('phoneNumber').value.trim();
             const area = document.getElementById('area').value.trim();
             const address = document.getElementById('address').value.trim();
-            const oilVolume = document.getElementById('oilVolume').value;
-            const engineOil = document.getElementById('engineOil').value || 0;
-            const otherVolume = document.getElementById('otherVolume').value || 0;
+            const oilVolume = parseFloat(document.getElementById('oilVolume').value) || 0;
+            const engineOil = parseFloat(document.getElementById('engineOil').value) || 0;
+            const otherVolume = parseFloat(document.getElementById('otherVolume').value) || 0;
             const wasteType = document.getElementById('wasteType');
             const wasteTypes = Array.from(wasteType.selectedOptions).map(opt => opt.value);
             const collectionFrequency = document.getElementById('collectionFrequency').value;
-            const monthlyVolume = document.getElementById('monthlyVolume').value || 0;
+            const monthlyVolume = parseFloat(document.getElementById('monthlyVolume').value) || 0;
             const disposalMethod = document.getElementById('disposalMethod').value;
             const notes = document.getElementById('notes').value.trim();
             const latitude = document.getElementById('latitude').value;
@@ -1299,8 +1514,8 @@
             const policeStation = document.getElementById('policeStation').value.trim();
             const policeWard = document.getElementById('policeWard').value.trim();
 
-            if (!ownerName || !contactPerson || !phoneNumber || !area || !oilVolume) {
-                showToast('⚠️ Please fill in all required fields.', 'error');
+            if (!ownerName || !contactPerson || !phoneNumber || !area) {
+                showToast('Please fill in all required fields.', 'error');
                 return;
             }
 
@@ -1308,15 +1523,13 @@
             const userId = currentUser ? (currentUser.uid || currentUser.email || 'unknown') : 'unknown';
 
             const entry = {
-                id: containerId,
-                containerId: containerId,
+                id: containerId + '-' + Date.now(),
+                containerId,
                 siteType, ownerName, contactPerson, phone: phoneNumber, area, address,
-                oilVolume: parseInt(oilVolume) || 0,
-                engineOil: parseInt(engineOil) || 0,
-                otherVolume: parseInt(otherVolume) || 0,
-                wasteTypes, collectionFrequency, monthlyVolume: parseInt(monthlyVolume) || 0, disposalMethod, notes,
+                oilVolume, engineOil, otherVolume,
+                wasteTypes, collectionFrequency, monthlyVolume, disposalMethod, notes,
                 latitude, longitude, whatsappGroup, whatsappAdmin, securityCompany, securityContact, policeStation, policeWard,
-                userId: userId, userName: userName,
+                userId, userName,
                 timestamp: new Date().toISOString(),
                 status: 'submitted', synced: false
             };
@@ -1324,27 +1537,37 @@
             entries.push(entry);
             saveEntries();
 
-            // 1. NEW BACKEND SYNC (Fire-and-forget)
-            const payload = {
+            // 1. POST /api/v1/collection/log (Exact Swagger Schema)
+            const logPayload = {
                 container_id: entry.containerId,
-                collector_id: entry.ownerName,
-                volume_litres: entry.oilVolume,
-                photo_base64: "",
-                gps_lat: parseFloat(entry.latitude) || 0,
-                gps_lon: parseFloat(entry.longitude) || 0
+                collector_id: userName,
+                volume_litres: entry.oilVolume > 0 ? entry.oilVolume : 1,
+                photo_base64: proofPhotoBase64 || "",
+                gps_lat: parseFloat(entry.latitude) || -26.194,
+                gps_lon: parseFloat(entry.longitude) || 28.241
             };
 
             fetch(`${BACKEND_URL}/api/v1/collection/log`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
-                body: JSON.stringify(payload)
-            }).catch(() => { console.warn('Backend offline, relying on Firestore persistence'); });
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(logPayload)
+            }).catch((err) => { console.warn('Backend log queued offline:', err); });
 
-            // 2. FIREStORE SYNC
+            // 2. FIRESTORE SYNC (pelo_master_ledger & containers)
             db.collection('pelo_master_ledger').doc(entry.id).set({
                 ...entry,
                 firestoreTimestamp: firebase.firestore.FieldValue.serverTimestamp()
             }).catch(() => {});
+
+            db.collection('containers').doc(entry.containerId).set({
+                container_id: entry.containerId,
+                last_collector_id: userName,
+                last_volume_litres: entry.oilVolume,
+                area: entry.area,
+                gps_lat: logPayload.gps_lat,
+                gps_lon: logPayload.gps_lon,
+                updated_at: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true }).catch(() => {});
 
             // 3. EMAIL SUBMIT
             if (!isOffline) {
@@ -1352,30 +1575,29 @@
                     if (success) { entry.synced = true; saveEntries(); }
                 });
             } else {
-                showToast('📶 You are offline. Entry saved locally. Will sync when online.', 'info');
+                showToast('Offline: Entry saved locally and queued for sync.', 'info');
             }
 
-            addCommunityNotice(`📍 New site registered: <strong>${ownerName}</strong> in ${area} — ${oilVolume}L oil collected!`);
+            addCommunityNotice(`New site registered: <strong>${escapeHtml(ownerName)}</strong> in ${escapeHtml(area)} — ${oilVolume}L oil logged.`);
 
-            // Reset form
             document.getElementById('dataForm').reset();
             document.getElementById('latitude').value = '';
             document.getElementById('longitude').value = '';
             document.getElementById('containerId').value = '';
             document.getElementById('scanStatus').textContent = '';
+            document.getElementById('stickerInfoBox').style.display = 'none';
+            proofPhotoBase64 = "";
+            document.getElementById('proofPhotoPreview').style.display = 'none';
 
             if (marker) { map.removeLayer(marker); marker = null; }
 
-            showToast('✅ Entry submitted successfully!', 'success');
+            showToast('Entry submitted and logged!', 'success');
         }
 
-        // ============================================================
-        // SUBMIT TO EMAIL VIA FORMSUBMIT
-        // ============================================================
         function submitToEmail(entry, callback) {
             try {
                 const formData = new FormData();
-                formData.append('_subject', 'Pelo Data Collection — New Entry');
+                formData.append('_subject', 'Pelo Community Recycling Hub — New Entry');
                 formData.append('_captcha', 'false');
                 formData.append('_template', 'table');
                 formData.append('Submitted By', entry.userName || 'Anonymous');
@@ -1387,9 +1609,9 @@
                 formData.append('Phone Number', entry.phone);
                 formData.append('Area / Community', entry.area);
                 formData.append('Address', entry.address || 'N/A');
-                formData.append('Cooking Oil (L/mo)', entry.oilVolume);
-                formData.append('Engine Oil (L/mo)', entry.engineOil);
-                formData.append('Other Waste (kg/mo)', entry.otherVolume);
+                formData.append('Cooking Oil (L)', entry.oilVolume);
+                formData.append('Engine Oil (L)', entry.engineOil);
+                formData.append('Other Waste (kg)', entry.otherVolume);
                 formData.append('Waste Types', (entry.wasteTypes || []).join(', ') || 'N/A');
                 formData.append('Collection Frequency', entry.collectionFrequency || 'N/A');
                 formData.append('Monthly Volume', entry.monthlyVolume || 'N/A');
@@ -1397,27 +1619,17 @@
                 formData.append('Notes', entry.notes || 'N/A');
                 formData.append('Latitude', entry.latitude || 'N/A');
                 formData.append('Longitude', entry.longitude || 'N/A');
-                formData.append('WhatsApp Group', entry.whatsappGroup || 'N/A');
-                formData.append('WhatsApp Admin', entry.whatsappAdmin || 'N/A');
-                formData.append('Security Company', entry.securityCompany || 'N/A');
-                formData.append('Security Contact', entry.securityContact || 'N/A');
-                formData.append('Police Station', entry.policeStation || 'N/A');
-                formData.append('Police Ward Cell', entry.policeWard || 'N/A');
                 formData.append('Timestamp', entry.timestamp);
                 formData.append('Entry ID', entry.id);
 
                 fetch('https://formsubmit.co/mindtech.industriesai@gmail.com', { method: 'POST', body: formData })
                 .then(() => { if (callback) callback(true); })
                 .catch(() => { if (callback) callback(false); });
-            } catch(e) {
-                console.warn('Email submit error:', e);
+            } catch {
                 if (callback) callback(false);
             }
         }
 
-        // ============================================================
-        // DELETE & CLEAR ENTRIES
-        // ============================================================
         function deleteEntry(index) {
             if (confirm('Delete this entry?')) {
                 const entry = entries[index];
@@ -1426,7 +1638,7 @@
                 }
                 entries.splice(index, 1);
                 saveEntries();
-                showToast('🗑️ Entry deleted.', 'info');
+                showToast('Entry deleted.', 'info');
             }
         }
 
@@ -1440,15 +1652,12 @@
                 });
                 entries = [];
                 saveEntries();
-                showToast('🗑️ All entries cleared.', 'info');
+                showToast('All entries cleared.', 'info');
             }
         }
 
-        // ============================================================
-        // EXPORT CSV
-        // ============================================================
         function exportCSV() {
-            if (entries.length === 0) { showToast('⚠️ No entries to export.', 'error'); return; }
+            if (entries.length === 0) { showToast('No entries to export.', 'error'); return; }
 
             const headers = ['Container ID', 'Site Type', 'Owner Name', 'Contact Person', 'Phone', 'Area', 'Address',
                 'Cooking Oil (L)', 'Engine Oil (L)', 'Other Waste (kg)', 'Waste Types', 'Collection Frequency',
@@ -1458,7 +1667,6 @@
             ];
 
             let csv = headers.join(',') + '\n';
-
             entries.forEach(e => {
                 const row = [
                     `"${e.containerId || ''}"`, `"${e.siteType}"`, `"${e.ownerName}"`, `"${e.contactPerson}"`, `"${e.phone}"`,
@@ -1476,107 +1684,80 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `pelo_data_${new Date().toISOString().slice(0,10)}.csv`;
+            a.download = `pelo_hub_data_${new Date().toISOString().slice(0,10)}.csv`;
             a.click();
             URL.revokeObjectURL(url);
-
-            showToast('📊 CSV exported successfully!', 'success');
+            showToast('CSV exported successfully!', 'success');
         }
 
         // ============================================================
-        // MAP
+        // MAP & GEOLOCATION
         // ============================================================
+        function setPinOnMap(lat, lng, zoom = 15) {
+            if (!map) return;
+            if (marker) { map.removeLayer(marker); }
+            marker = L.marker([lat, lng]).addTo(map);
+            marker.bindPopup(`${lat.toFixed(6)}, ${lng.toFixed(6)}`).openPopup();
+            map.setView([lat, lng], zoom);
+            document.getElementById('latitude').value = lat.toFixed(6);
+            document.getElementById('longitude').value = lng.toFixed(6);
+        }
+
+        function useDeviceGps() {
+            if (!navigator.geolocation) {
+                showToast('Geolocation not supported on this device.', 'error');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    setPinOnMap(pos.coords.latitude, pos.coords.longitude, 16);
+                    showToast('GPS location captured.', 'success');
+                },
+                (err) => {
+                    showToast('GPS error: ' + err.message, 'error');
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
         function initMap() {
             const container = document.getElementById('map');
             try {
                 map = L.map('map').setView([-26.194, 28.241], 13);
 
                 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                    attribution: '&copy; OpenStreetMap contributors',
                     maxZoom: 19
                 }).addTo(map);
 
                 map.on('click', function(e) {
-                    const lat = e.latlng.lat;
-                    const lng = e.latlng.lng;
-
-                    if (marker) { map.removeLayer(marker); }
-
-                    marker = L.marker([lat, lng]).addTo(map);
-                    marker.bindPopup(`📍 ${lat.toFixed(6)}, ${lng.toFixed(6)}`).openPopup();
-
-                    document.getElementById('latitude').value = lat.toFixed(6);
-                    document.getElementById('longitude').value = lng.toFixed(6);
-
-                    showToast('📍 Pin dropped! Coordinates captured.', 'info');
+                    setPinOnMap(e.latlng.lat, e.latlng.lng, map.getZoom());
+                    showToast('Pin dropped! Coordinates captured.', 'info');
                 });
             } catch (error) {
-                console.warn('Map error:', error);
-                container.innerHTML = `
-                    <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-secondary);font-size:0.75rem;flex-direction:column;gap:10px;">
-                        <i class="fas fa-map" style="font-size:1.8rem;opacity:0.3;"></i>
-                        <p>Map loading... Click below to add coordinates manually.</p>
-                        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
-                            <input type="text" id="manualLat" placeholder="Latitude" style="padding:6px 10px;background:rgba(0,0,0,0.3);border:1px solid var(--glass-border);border-radius:8px;color:white;width:100px;">
-                            <input type="text" id="manualLng" placeholder="Longitude" style="padding:6px 10px;background:rgba(0,0,0,0.3);border:1px solid var(--glass-border);border-radius:8px;color:white;width:100px;">
-                            <button onclick="setManualCoords()" style="padding:6px 14px;background:var(--pelo-gold);border:none;border-radius:8px;color:#000;font-weight:600;cursor:pointer;">Set</button>
-                        </div>
-                    </div>
-                `;
+                container.innerHTML = `<div style="padding:20px;text-align:center;color:var(--text-secondary);">Map unavailable offline.</div>`;
             }
         }
 
-        function setManualCoords() {
-            const lat = document.getElementById('manualLat')?.value;
-            const lng = document.getElementById('manualLng')?.value;
-            if (lat && lng) {
-                document.getElementById('latitude').value = lat;
-                document.getElementById('longitude').value = lng;
-                showToast('📍 Coordinates set manually.', 'info');
-            }
-        }
-
-        // ============================================================
-        // TOAST
-        // ============================================================
         function showToast(msg, type) {
             const existing = document.querySelector('.toast');
             if (existing) existing.remove();
 
             const div = document.createElement('div');
             div.className = 'toast';
-            const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : '💡';
-            div.innerHTML = icon + ' ' + msg;
+            if (type === 'error') div.style.borderColor = 'var(--danger)';
+            if (type === 'success') div.style.borderColor = 'var(--success)';
+            div.textContent = msg;
             document.body.appendChild(div);
 
-            setTimeout(() => { if (div.parentNode) div.remove(); }, 3500);
+            setTimeout(() => { if (div.parentNode) div.remove(); }, 3600);
         }
 
-        // ============================================================
-        // INIT
-        // ============================================================
         document.addEventListener('DOMContentLoaded', function() {
-            document.getElementById('registerModal').classList.remove('visible');
-            document.getElementById('collectorRegisterModal').classList.remove('visible');
-            document.getElementById('appContainer').classList.remove('visible');
-            document.getElementById('communitySection').classList.remove('visible');
-
             initMap();
             loadEntries();
             updateOfflineStatus();
-
-            console.log('🚀 Pelo Community Recycling Hub — FULL INTEGRATION');
-            console.log('   📧 ALL forms submit to: mindtech.industriesai@gmail.com');
-            console.log('   📍 Registration includes Area field');
-            console.log('   👤 Collector Registration inside app');
-            console.log('   🔐 Community section visible ONLY after login/registration');
-            console.log('   🌍 Environmental Impact Stats');
-            console.log('   📶 Offline capable — auto-sync');
-            console.log('   💬 Community Notice Board');
-            console.log('   🗄️ Firestore: All logs stored with user identification');
-            console.log('   🔗 Backend: ' + BACKEND_URL);
         });
     </script>
-
 </body>
 </html>
