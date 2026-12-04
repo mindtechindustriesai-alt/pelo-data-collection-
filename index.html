@@ -12,11 +12,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
-    <!-- Leaflet Map & Particles -->
+
+    <!-- Leaflet Map -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
 
     <!-- QR Scanner -->
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -31,7 +30,7 @@
         :root {
             --bg-base: #090d16;
             --bg-deep: #030712;
-            --card-bg: rgba(15, 23, 42, 0.75);
+            --card-bg: rgba(15, 23, 42, 0.78);
             --primary: #38bdf8;
             --primary-dark: #0284c7;
             --secondary: #10b981;
@@ -58,12 +57,29 @@
             min-height: 100vh;
             overflow-x: hidden;
         }
-        #particles-js {
+
+        /* PURE CSS FLOATING PARTICLES */
+        .css-particles {
             position: fixed;
             inset: 0;
             z-index: 0;
             pointer-events: none;
+            overflow: hidden;
         }
+        .q-particle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0;
+            animation: floatParticle var(--dur, 18s) ease-in-out var(--delay, 0s) infinite;
+        }
+        @keyframes floatParticle {
+            0% { transform: translate3d(0, 105vh, 0) scale(0.6); opacity: 0; }
+            15% { opacity: var(--op, 0.45); }
+            50% { transform: translate3d(var(--drift, 40px), 50vh, 0) scale(1.15); opacity: var(--op, 0.45); }
+            85% { opacity: var(--op, 0.45); }
+            100% { transform: translate3d(calc(var(--drift, 40px) * -0.6), -10vh, 0) scale(0.75); opacity: 0; }
+        }
+
         .container {
             max-width: 920px;
             margin: 0 auto;
@@ -73,7 +89,7 @@
         }
 
         /* ===== SCREEN MANAGEMENT ===== */
-        #loginOverlay, #registerModal, #collectorRegisterModal, #containerRegisterModal, #popiaModal, #appContainer {
+        #loginOverlay, #registerModal, #collectorRegisterModal, #containerRegisterModal, #popiaModal, #apiKeyModal, #appContainer {
             transition: opacity 0.35s ease, visibility 0.35s ease;
         }
         #loginOverlay {
@@ -83,13 +99,13 @@
             padding: 20px; flex-direction: column; opacity: 1; visibility: visible; pointer-events: auto;
         }
         #loginOverlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-        #registerModal, #collectorRegisterModal, #containerRegisterModal, #popiaModal {
+        #registerModal, #collectorRegisterModal, #containerRegisterModal, #popiaModal, #apiKeyModal {
             position: fixed; inset: 0;
             background: rgba(3, 7, 18, 0.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
             z-index: 10000; display: flex !important; align-items: center; justify-content: center;
             padding: 20px; opacity: 0; visibility: hidden; pointer-events: none;
         }
-        #registerModal.visible, #collectorRegisterModal.visible, #containerRegisterModal.visible, #popiaModal.visible {
+        #registerModal.visible, #collectorRegisterModal.visible, #containerRegisterModal.visible, #popiaModal.visible, #apiKeyModal.visible {
             opacity: 1; visibility: visible; pointer-events: auto;
         }
         #appContainer {
@@ -122,7 +138,7 @@
         .login-divider { display: flex; align-items: center; gap: 15px; margin: 16px 0; color: var(--text-muted); font-size: 0.65rem; }
         .login-divider::before, .login-divider::after { content: ""; flex: 1; height: 1px; background: var(--glass-border); }
         .login-error { color: var(--danger); font-size: 0.75rem; margin-top: 10px; min-height: 20px; }
-        
+
         .btn-login {
             width: 100%; padding: 13px; border: none; border-radius: 14px; font-size: 0.88rem; font-weight: 700;
             cursor: pointer; font-family: var(--font-exo); transition: all 0.25s ease; display: flex;
@@ -158,6 +174,13 @@
         .header-user {
             display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--text-secondary); flex-wrap: wrap;
         }
+        .status-pill {
+            padding: 6px 12px; border-radius: 20px; font-size: 0.68rem; font-weight: 700;
+            font-family: var(--font-mono); cursor: pointer; border: 1px solid transparent;
+        }
+        .status-pill.live { background: rgba(16, 185, 129, 0.15); color: var(--success); border-color: rgba(16, 185, 129, 0.35); }
+        .status-pill.waking { background: rgba(245, 158, 11, 0.15); color: var(--gold); border-color: rgba(245, 158, 11, 0.35); }
+        .status-pill.offline { background: rgba(244, 63, 94, 0.15); color: var(--danger); border-color: rgba(244, 63, 94, 0.35); }
         .btn-pill-action {
             background: linear-gradient(135deg, var(--primary-dark), var(--secondary)); border: none; color: white;
             padding: 7px 14px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
@@ -203,12 +226,29 @@
             border-bottom: 1px solid rgba(56, 189, 248, 0.14); display: flex; align-items: center; gap: 8px;
         }
 
+        /* ===== POPIA CONSENT CHECKBOX ===== */
+        .consent-box {
+            display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px;
+            background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28);
+            border-radius: 12px; margin: 14px 0; text-align: left;
+        }
+        .consent-box input[type="checkbox"] {
+            width: 18px; height: 18px; margin-top: 2px; accent-color: var(--secondary); cursor: pointer; flex-shrink: 0;
+        }
+        .consent-box label {
+            font-size: 0.75rem; color: var(--text-secondary); line-height: 1.45; cursor: pointer;
+            text-transform: none; font-family: var(--font-exo); font-weight: 500; margin: 0;
+        }
+        .consent-box a {
+            color: var(--primary); text-decoration: underline; cursor: pointer; font-weight: 700;
+        }
+
         /* ===== MAP, QR & PHOTO ===== */
         #map { width: 100%; height: 260px; border-radius: 14px; overflow: hidden; border: 1px solid var(--glass-border); margin: 10px 0 12px; background: #090d16; z-index: 1; }
         .map-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
         .map-hint { font-size: 0.7rem; color: var(--text-secondary); }
         .map-hint i { color: var(--gold); }
-        
+
         .qr-scan-container { display: flex; gap: 8px; flex-wrap: wrap; }
         .qr-scan-container input { flex: 1; min-width: 180px; }
         .btn-scan {
@@ -233,11 +273,11 @@
         .btn-primary {
             width: 100%; padding: 14px; background: linear-gradient(135deg, var(--primary-dark), var(--secondary));
             border: none; border-radius: 14px; color: white; font-weight: 800; cursor: pointer;
-            font-family: var(--font-exo); font-size: 0.92rem; transition: transform 0.2s ease;
+            font-family: var(--font-exo); font-size: 0.92rem; transition: transform 0.2s ease, opacity 0.2s ease;
             display: flex; align-items: center; justify-content: center; gap: 10px;
         }
-        .btn-primary:hover { transform: translateY(-1px); }
-        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
+        .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
         .btn-secondary {
             padding: 8px 15px; background: rgba(3, 7, 18, 0.55); border: 1px solid var(--glass-border); border-radius: 12px;
             color: var(--text-secondary); cursor: pointer; font-family: var(--font-exo); font-size: 0.75rem; font-weight: 600; transition: all 0.2s;
@@ -302,6 +342,10 @@
         .notice-content p { margin-bottom: 5px; }
         .notice-content strong { color: var(--text-primary); }
 
+        #popiaModal p {
+            font-size: 0.8rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 10px;
+        }
+
         @media (max-width: 768px) {
             .container { padding: 10px; }
             .form-row-2 { grid-template-columns: 1fr; }
@@ -316,7 +360,7 @@
     </style>
 </head>
 <body>
-    <div id="particles-js"></div>
+    <div class="css-particles" id="cssParticles" aria-hidden="true"></div>
 
     <!-- ============================================================
     LOGIN OVERLAY
@@ -366,9 +410,13 @@
                 </div>
                 <div class="form-group">
                     <label>Community / Area <span class="required">*</span></label>
-                    <input type="text" id="regArea" placeholder="e.g. Watville, Daveyton, Benoni" required>
+                    <input type="text" id="regArea" placeholder="e.g. Wattville, Daveyton, Benoni" required>
                 </div>
-                <button type="submit" class="btn-primary" style="margin-top:10px;">
+                <div class="consent-box">
+                    <input type="checkbox" id="regConsent" required onchange="toggleSubmitButton('regConsent', 'regSubmitBtn')">
+                    <label for="regConsent">I consent to the processing of my personal information in accordance with the <a onclick="openPopiaFromAnywhere()">POPIA Privacy Notice</a>.</label>
+                </div>
+                <button type="submit" id="regSubmitBtn" class="btn-primary" style="margin-top:10px;" disabled>
                     <i class="fas fa-user-plus"></i> Create Account — Join Pelo
                 </button>
                 <button type="button" class="btn-login btn-register" style="margin-top:10px;" id="closeRegisterBtn">
@@ -405,7 +453,7 @@
                 </div>
                 <div class="form-group">
                     <label>Community / Area <span class="required">*</span></label>
-                    <input type="text" id="colRegArea" placeholder="e.g. Watville, Daveyton, Benoni" required>
+                    <input type="text" id="colRegArea" placeholder="e.g. Wattville, Daveyton, Benoni" required>
                 </div>
                 <div class="form-group">
                     <label>Collection Experience</label>
@@ -420,7 +468,11 @@
                     <label>Motivation / Notes</label>
                     <textarea id="colRegReason" rows="2" placeholder="Tell us about your collection capacity..."></textarea>
                 </div>
-                <button type="submit" class="btn-primary">
+                <div class="consent-box">
+                    <input type="checkbox" id="colConsent" required onchange="toggleSubmitButton('colConsent', 'colSubmitBtn')">
+                    <label for="colConsent">I consent to the processing of my personal information in accordance with the <a onclick="openPopiaFromAnywhere()">POPIA Privacy Notice</a>.</label>
+                </div>
+                <button type="submit" id="colSubmitBtn" class="btn-primary" disabled>
                     <i class="fas fa-check-circle"></i> Register as Collector
                 </button>
                 <button type="button" class="btn-login btn-register" style="margin-top:10px;" id="closeCollectorRegisterBtn">
@@ -447,13 +499,13 @@
                     <label>Container Size (Litres) <span class="required">*</span></label>
                     <select id="regContainerSize" required>
                         <option value="25">25 Litres</option>
-                        <option value="50">50 Litres</option>
+                        <option value="50" selected>50 Litres</option>
                         <option value="100">100 Litres</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <label>Generator / Site ID <span class="required">*</span></label>
-                    <input type="text" id="regGeneratorId" placeholder="e.g. GEN-WATVILLE-01" required>
+                    <input type="text" id="regGeneratorId" placeholder="e.g. GEN-WATTVILLE-01" required>
                 </div>
                 <div class="form-group">
                     <label>Deposit Amount (ZAR) <span class="required">*</span></label>
@@ -471,20 +523,47 @@
     </div>
 
     <!-- ============================================================
-    POPIA PRIVACY MODAL
+    API KEY MODAL (FOR PROTECTED BACKEND WRITES / QR READS)
+    ============================================================ -->
+    <div id="apiKeyModal">
+        <div class="login-card" style="max-width:420px;">
+            <h2 style="font-size:1.2rem; margin-bottom:10px; color:var(--primary);">
+                <i class="fas fa-key"></i> Operator API Key
+            </h2>
+            <p style="font-size:0.78rem; color:var(--text-secondary); margin-bottom:14px;">
+                Enter the Pelo backend API key (<code>X-API-Key</code>) for protected container registration and collection logging. Stored in <code>sessionStorage</code> only.
+            </p>
+            <div class="form-group">
+                <input type="password" id="operatorApiKeyInput" placeholder="Enter rotated API key...">
+            </div>
+            <button type="button" class="btn-primary" onclick="saveOperatorApiKey()">
+                <i class="fas fa-unlock"></i> Save Session Key
+            </button>
+            <button type="button" class="btn-login btn-register" style="margin-top:10px;" onclick="document.getElementById('apiKeyModal').classList.remove('visible')">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    POPIA PRIVACY MODAL (STANDARDIZED ACROSS ECOSYSTEM)
     ============================================================ -->
     <div id="popiaModal">
-        <div class="login-card" style="max-width:520px; text-align:left;">
-            <h2 style="font-size:1.2rem; margin-bottom:10px; color:var(--primary);">
+        <div class="login-card" style="max-width:560px; text-align:left;">
+            <h2 style="font-size:1.2rem; margin-bottom:12px; color:var(--primary);">
                 <i class="fas fa-shield-alt"></i> Privacy Notice &middot; POPIA Compliance
             </h2>
-            <p style="font-size:0.82rem; color:var(--text-secondary); line-height:1.55; margin-bottom:16px;">
-                Personal details, site contacts, container QR identifiers, GPS coordinates, and proof photos submitted
-                through the Pelo Community Recycling Hub are processed strictly under South Africa's Protection of Personal
-                Information Act (POPIA) for waste recovery logistics, deposit reconciliation, and environmental impact reporting.
-                All operational records route via MindTech Industries (mindtech.industriesai@gmail.com).
-            </p>
-            <button type="button" class="btn-secondary" id="closePopiaBtn">Close</button>
+            <p><strong>Pelo Waste Management Ecosystem</strong> processes personal and operational data in accordance with South Africa's Protection of Personal Information Act (POPIA).</p>
+            <p><strong>Information Officer:</strong> Appointed Information Officer &middot; Pelo Waste Management Ecosystem (accessible via the official Pelo compliance desk).</p>
+            <p><strong>Data collected:</strong> Supplier and collector contact details, site locations, GPS coordinates, container QR identifiers, waste volume records, and collection/sobriety verification photos.</p>
+            <p><strong>Selfie &amp; Photo Handling:</strong> Driver selfies are captured strictly for shift sobriety and identity verification, stored securely in Firebase Storage with access restricted to authorised Pelo Waste Management Ecosystem operators, and are never sold or shared with third parties.</p>
+            <p><strong>Purpose &amp; Retention:</strong> Data is used for waste collection coordination, deposit reconciliation, regulatory compliance, and environmental impact reporting, and is retained for 365 days for auditability.</p>
+            <p><strong>Storage &amp; Sub-processors:</strong> Data is stored in Google Cloud Firestore and Firebase Storage (US-East) under the Google Cloud Data Processing Addendum (POPIA Section 72). Authorised sub-processors: <strong>Google Cloud</strong> (Firestore &amp; Storage), <strong>Render</strong> (API &amp; web hosting), and <strong>FormSubmit</strong> (notification routing).</p>
+            <p><strong>Security Breach Procedure:</strong> In the event of a security compromise involving personal information, Pelo Waste Management Ecosystem will notify the Information Regulator and affected data subjects within <strong>72 hours</strong> of discovery in accordance with POPIA Section 22.</p>
+            <p><strong>Your rights:</strong> You may withdraw consent or request access, correction, or deletion of your personal information through the Pelo Waste Management Ecosystem compliance desk.</p>
+            <button type="button" class="btn-primary" id="closePopiaBtn" style="margin-top:14px;">
+                <i class="fas fa-check"></i> Acknowledge
+            </button>
         </div>
     </div>
 
@@ -498,9 +577,11 @@
             <img src="https://i.postimg.cc/KvmJMsTk/pelo-transparent-logo.png" alt="Pelo Waste Management" class="header-logo">
             <div class="header-text">
                 <h1>Pelo Community Recycling Hub</h1>
-                <p>COMMUNITY COLLECTION NETWORK · QR DEPOSIT &amp; DROP-OFF</p>
+                <p>COMMUNITY COLLECTION NETWORK &middot; QR DEPOSIT &amp; DROP-OFF</p>
             </div>
             <div class="header-user">
+                <span class="status-pill waking" id="backendStatusPill" onclick="checkBackendHealth(true)" title="Click to ping backend /health">🟡 CHECKING API</span>
+                <span class="status-pill offline" id="apiKeyStatusPill" onclick="promptOperatorApiKey()" title="Click to set or clear X-API-Key">🔒 KEY LOCKED</span>
                 <span id="userNameDisplay" style="font-family:var(--font-mono); color:var(--primary);">Guest</span>
                 <button class="btn-pill-action violet" id="openContainerRegisterBtn">
                     <i class="fas fa-box"></i> Register Container
@@ -532,9 +613,9 @@
 
                 <!-- QR SCANNER & STICKER LOOKUP -->
                 <div class="form-group">
-                    <label>Container ID (Scan Camera, Upload QR Image, or Type)</label>
+                    <label>Container ID <span class="required">*</span> (Scan Camera, Upload QR Image, or Type)</label>
                     <div class="qr-scan-container">
-                        <input type="text" id="containerId" placeholder="e.g., CONT-25L-001" />
+                        <input type="text" id="containerId" placeholder="e.g., PELO-50L-8C3D3A" required />
                         <button type="button" class="btn-scan" id="btnStartScan" onclick="startScanner()">
                             <i class="fas fa-camera"></i> Scan QR
                         </button>
@@ -568,7 +649,7 @@
 
                 <div class="form-group">
                     <label>Business / Owner Name <span class="required">*</span></label>
-                    <input type="text" id="ownerName" placeholder="e.g. Watville Auto Repairs" required>
+                    <input type="text" id="ownerName" placeholder="e.g. Wattville Auto Repairs" required>
                 </div>
 
                 <div class="form-row-2">
@@ -584,7 +665,7 @@
 
                 <div class="form-group">
                     <label>Area / Community <span class="required">*</span></label>
-                    <input type="text" id="area" placeholder="e.g. Watville, Daveyton, Benoni" required>
+                    <input type="text" id="area" placeholder="e.g. Wattville, Daveyton, Benoni" required>
                 </div>
 
                 <div class="form-group">
@@ -595,7 +676,7 @@
                 <div class="form-row-3">
                     <div class="form-group">
                         <label>Cooking Oil (L) <span class="required">*</span></label>
-                        <input type="number" id="oilVolume" placeholder="e.g. 25" required min="0" step="0.1">
+                        <input type="number" id="oilVolume" placeholder="e.g. 25" required min="0.1" step="0.1">
                     </div>
                     <div class="form-group">
                         <label>Engine Oil (L)</label>
@@ -608,7 +689,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label>Proof Photo (Optional — Encoded for Collection Log)</label>
+                    <label>Proof Photo (Camera / Upload — Encoded for Collection Log)</label>
                     <input type="file" id="proofPhotoInput" accept="image/*" capture="environment" onchange="handleProofPhoto(event)">
                     <img id="proofPhotoPreview" alt="Collection proof preview" class="photo-preview">
                 </div>
@@ -616,7 +697,7 @@
                 <div class="form-group">
                     <label>Waste Type(s) Collected</label>
                     <select id="wasteType" multiple style="height:84px;">
-                        <option value="cooking_oil">🟢 Used Cooking Oil</option>
+                        <option value="cooking_oil" selected>🟢 Used Cooking Oil</option>
                         <option value="engine_oil">🟡 Used Engine Oil</option>
                         <option value="diesel">⛽ Used Diesel/Petrol</option>
                         <option value="food_waste">🍌 Food / Organic Waste</option>
@@ -699,7 +780,7 @@
 
                 <div class="map-toolbar">
                     <div class="map-hint">
-                        <i class="fas fa-map-pin"></i> Click on the map to drop a pin or capture live device GPS
+                        <i class="fas fa-map-pin"></i> Click on the map to drop a pin or capture live device GPS <span style="color:var(--danger);">*</span>
                     </div>
                     <button type="button" class="btn-secondary" onclick="useDeviceGps()">
                         <i class="fas fa-location-crosshairs"></i> Use Current GPS
@@ -709,16 +790,23 @@
 
                 <div class="form-row-2">
                     <div class="form-group">
-                        <label>Latitude</label>
-                        <input type="text" id="latitude" placeholder="-26.194000" readonly>
+                        <label>Latitude <span class="required">*</span></label>
+                        <input type="text" id="latitude" placeholder="Drop pin or tap Use Current GPS" readonly required>
                     </div>
                     <div class="form-group">
-                        <label>Longitude</label>
-                        <input type="text" id="longitude" placeholder="28.241000" readonly>
+                        <label>Longitude <span class="required">*</span></label>
+                        <input type="text" id="longitude" placeholder="Drop pin or tap Use Current GPS" readonly required>
                     </div>
                 </div>
 
-                <button type="submit" class="btn-primary" id="submitBtn">
+                <div class="consent-box">
+                    <input type="checkbox" id="popiaConsentCheckbox" required onchange="toggleSubmitButton('popiaConsentCheckbox', 'submitBtn')">
+                    <label for="popiaConsentCheckbox">
+                        I consent to the processing of my personal information and GPS telemetry in accordance with the <a onclick="openPopiaFromAnywhere()">POPIA Privacy Notice</a>.
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-primary" id="submitBtn" disabled>
                     <i class="fas fa-check-circle"></i> Submit Entry &amp; Log Collection
                 </button>
             </form>
@@ -790,7 +878,7 @@
                         </div>
                         <div class="form-group">
                             <label><i class="fas fa-map-pin"></i> Community / Area</label>
-                            <input type="text" name="area" id="enquiryArea" placeholder="e.g. Watville, Daveyton">
+                            <input type="text" name="area" id="enquiryArea" placeholder="e.g. Wattville, Daveyton">
                         </div>
                     </div>
 
@@ -812,7 +900,14 @@
                         <textarea name="message" id="enquiryMessage" rows="3" placeholder="Tell us about your waste, your community, or your environmental initiative..." required></textarea>
                     </div>
 
-                    <button type="submit" class="btn-primary">
+                    <div class="consent-box">
+                        <input type="checkbox" id="enquiryConsentCheckbox" required onchange="toggleSubmitButton('enquiryConsentCheckbox', 'enquirySubmitBtn')">
+                        <label for="enquiryConsentCheckbox">
+                            I consent to the processing of my personal information in accordance with the <a onclick="openPopiaFromAnywhere()">POPIA Privacy Notice</a>.
+                        </label>
+                    </div>
+
+                    <button type="submit" id="enquirySubmitBtn" class="btn-primary" disabled>
                         <i class="fas fa-rocket"></i> Send Enquiry — Join the Movement
                     </button>
                 </form>
@@ -836,7 +931,7 @@
                     <span class="badge">Live</span>
                 </div>
                 <div class="notice-content" id="noticeBoard">
-                    <p><strong>Pelo Recovery</strong> — Collecting used cooking oil from <strong>Watville</strong> this Friday. Call +27 82 555 1234 to schedule drop-off.</p>
+                    <p><strong>Pelo Recovery</strong> — Collecting used cooking oil from <strong>Wattville</strong> this Friday. Call +27 82 555 1234 to schedule drop-off.</p>
                     <p><strong>Community Clean-Up</strong> — Daveyton this Saturday at 08:00 at the community centre.</p>
                     <p><strong>Biofuel Impact</strong> — 1 litre of used cooking oil converts into 0.8 litres of clean biofuel.</p>
                 </div>
@@ -867,11 +962,11 @@
         <!-- ===== 3-LOGO FOOTER ===== -->
         <footer class="footer">
             <div class="footer-logos">
-                <img src="https://i.postimg.cc/zXW78GNH/Mind-Tech-Transparent-Logo.png" alt="MindTech Industries" class="footer-logo" onerror="this.style.display='none'">
-                <img src="https://i.postimg.cc/T3ytnBqN/KD-LOGO-IMAGE-removebg-preview.png" alt="KD Concepts" class="footer-logo" onerror="this.style.display='none'">
+                <img src="https://i.postimg.cc/zXW78GNH/Mind-Tech-Transparent-Logo.png" alt="Partner Logo 1" class="footer-logo" onerror="this.style.display='none'">
+                <img src="https://i.postimg.cc/T3ytnBqN/KD-LOGO-IMAGE-removebg-preview.png" alt="Partner Logo 2" class="footer-logo" onerror="this.style.display='none'">
                 <img src="https://raw.githubusercontent.com/mindtechindustriesai-alt/my-images/main/pelo_community_final_image-removebg-preview.png" alt="PELO Recovery" class="footer-logo" onerror="this.style.display='none'">
             </div>
-            <div class="copyright">&copy; 2026 Pelo Community Recycling Hub &middot; Powered by MindTech Industries</div>
+            <div class="copyright">&copy; 2026 Pelo Community Recycling Hub &middot; Pelo Waste Management Ecosystem</div>
             <div>
                 <button type="button" class="popia-btn" id="openPopiaBtn">Privacy Notice &middot; POPIA Compliance</button>
             </div>
@@ -880,6 +975,31 @@
     </div>
 
     <script>
+        // ============================================================
+        // PURE CSS FLOATING PARTICLES (OFFLINE-SAFE)
+        // ============================================================
+        (function initCssParticles() {
+            const host = document.getElementById('cssParticles');
+            if (!host) return;
+            const colors = ['#38bdf8', '#8B5CF6', '#10b981', '#f59e0b'];
+            for (let i = 0; i < 24; i++) {
+                const dot = document.createElement('span');
+                dot.className = 'q-particle';
+                const size = (Math.random() * 4 + 2).toFixed(1) + 'px';
+                const color = colors[i % colors.length];
+                dot.style.width = size;
+                dot.style.height = size;
+                dot.style.left = (Math.random() * 100).toFixed(2) + '%';
+                dot.style.background = color;
+                dot.style.boxShadow = `0 0 10px ${color}`;
+                dot.style.setProperty('--dur', (Math.random() * 14 + 14).toFixed(1) + 's');
+                dot.style.setProperty('--delay', (-Math.random() * 20).toFixed(1) + 's');
+                dot.style.setProperty('--drift', ((Math.random() - 0.5) * 120).toFixed(0) + 'px');
+                dot.style.setProperty('--op', (Math.random() * 0.35 + 0.2).toFixed(2));
+                host.appendChild(dot);
+            }
+        })();
+
         // ============================================================
         // FIREBASE CONFIGURATION
         // ============================================================
@@ -899,9 +1019,118 @@
         db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
         // ============================================================
-        // PRODUCTION BACKEND ENDPOINT
+        // PRODUCTION BACKEND ENDPOINT & API KEY MANAGEMENT
         // ============================================================
         const BACKEND_URL = 'https://pelo-waste-backend.onrender.com';
+        const ADMIN_KEY_STORAGE = 'pelo_admin_key';
+
+        function getApiKey() {
+            return (sessionStorage.getItem(ADMIN_KEY_STORAGE) || '').trim();
+        }
+
+        function hasApiKey() {
+            return !!getApiKey();
+        }
+
+        function updateApiKeyPill() {
+            const pill = document.getElementById('apiKeyStatusPill');
+            if (!pill) return;
+            if (hasApiKey()) {
+                pill.className = 'status-pill live';
+                pill.textContent = '🔓 KEY READY';
+            } else {
+                pill.className = 'status-pill offline';
+                pill.textContent = '🔒 KEY LOCKED';
+            }
+        }
+
+        function promptOperatorApiKey() {
+            if (hasApiKey()) {
+                if (confirm('Operator API Key is active in sessionStorage. Clear it?')) {
+                    sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+                    updateApiKeyPill();
+                    showToast('API key cleared from session.', 'info');
+                }
+                return;
+            }
+            document.getElementById('apiKeyModal').classList.add('visible');
+            setTimeout(() => document.getElementById('operatorApiKeyInput').focus(), 100);
+        }
+
+        function saveOperatorApiKey() {
+            const key = document.getElementById('operatorApiKeyInput').value.trim();
+            if (!key) {
+                showToast('API key cannot be empty.', 'error');
+                return;
+            }
+            sessionStorage.setItem(ADMIN_KEY_STORAGE, key);
+            document.getElementById('operatorApiKeyInput').value = '';
+            document.getElementById('apiKeyModal').classList.remove('visible');
+            updateApiKeyPill();
+            showToast('Operator API key saved for this session.', 'success');
+        }
+
+        function setBackendStatusPill(state, text) {
+            const pill = document.getElementById('backendStatusPill');
+            if (!pill) return;
+            pill.className = `status-pill ${state}`;
+            pill.textContent = text;
+        }
+
+        async function checkBackendHealth(notify = false) {
+            setBackendStatusPill('waking', '🟡 WAKING API');
+            try {
+                const res = await fetch(`${BACKEND_URL}/health`, { signal: AbortSignal.timeout(45000) });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                setBackendStatusPill('live', '🟢 LIVE');
+                if (notify) showToast('Backend online & healthy.', 'success');
+            } catch (err) {
+                setBackendStatusPill('offline', '🔴 API OFFLINE');
+                if (notify) showToast('Backend unreachable: ' + err.message, 'error');
+            }
+        }
+
+        async function backendFetch(path, options = {}, retries = 1) {
+            const headers = { ...(options.headers || {}) };
+            const key = getApiKey();
+            if (key) {
+                headers['X-API-Key'] = key;
+            }
+
+            let lastErr = null;
+            for (let attempt = 0; attempt <= retries; attempt++) {
+                try {
+                    const res = await fetch(`${BACKEND_URL}${path}`, {
+                        ...options,
+                        headers,
+                        signal: AbortSignal.timeout(45000)
+                    });
+                    const raw = await res.text();
+                    let data;
+                    try { data = JSON.parse(raw); } catch { data = { detail: raw }; }
+
+                    if (!res.ok) {
+                        if (res.status === 401 || res.status === 403) {
+                            sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+                            updateApiKeyPill();
+                        }
+                        const msg = typeof data.detail === 'string'
+                            ? data.detail
+                            : (data.detail ? JSON.stringify(data.detail) : `HTTP ${res.status}`);
+                        throw new Error(msg);
+                    }
+                    setBackendStatusPill('live', '🟢 LIVE');
+                    return data;
+                } catch (err) {
+                    lastErr = err;
+                    if (attempt < retries) {
+                        setBackendStatusPill('waking', '🟡 WAKING API');
+                        await new Promise(r => setTimeout(r, 2500));
+                    }
+                }
+            }
+            throw lastErr;
+        }
 
         // ============================================================
         // STATE
@@ -916,17 +1145,12 @@
         let html5QrCode = null;
         let proofPhotoBase64 = "";
 
-        if (window.particlesJS) {
-            particlesJS("particles-js", {
-                particles: {
-                    number: { value: 24, density: { enable: true, value_area: 900 } },
-                    color: { value: ["#38bdf8", "#10b981", "#8B5CF6"] },
-                    opacity: { value: 0.3, random: true },
-                    size: { value: 2.5, random: true },
-                    line_linked: { enable: true, distance: 140, color: "#38bdf8", opacity: 0.12, width: 1 },
-                    move: { enable: true, speed: 1.0 }
-                }
-            });
+        function toggleSubmitButton(checkboxId, buttonId) {
+            const cb = document.getElementById(checkboxId);
+            const btn = document.getElementById(buttonId);
+            if (cb && btn) {
+                btn.disabled = !cb.checked;
+            }
         }
 
         // ============================================================
@@ -968,6 +1192,10 @@
                 appContainer.classList.add('visible');
                 checkAndShowCommunity();
             }
+        }
+
+        function openPopiaFromAnywhere() {
+            document.getElementById('popiaModal').classList.add('visible');
         }
 
         function checkAndShowCommunity() {
@@ -1017,6 +1245,10 @@
 
         function registerUser(event) {
             event.preventDefault();
+            if (!document.getElementById('regConsent').checked) {
+                document.getElementById('registerError').textContent = 'Please accept the POPIA Privacy Notice.';
+                return;
+            }
             const name = document.getElementById('regName').value.trim();
             const email = document.getElementById('regEmail').value.trim();
             const phone = document.getElementById('regPhone').value.trim();
@@ -1042,6 +1274,8 @@
 
             db.collection('users').doc(email).set({
                 name, email, phone, area,
+                popiaConsent: true,
+                popiaConsentTimestamp: new Date().toISOString(),
                 registeredAt: firebase.firestore.FieldValue.serverTimestamp(),
                 isDemo: false
             }).then(() => {
@@ -1060,6 +1294,10 @@
 
         function registerCollector(event) {
             event.preventDefault();
+            if (!document.getElementById('colConsent').checked) {
+                document.getElementById('collectorRegisterError').textContent = 'Please accept the POPIA Privacy Notice.';
+                return;
+            }
             const name = document.getElementById('colRegName').value.trim();
             const email = document.getElementById('colRegEmail').value.trim();
             const phone = document.getElementById('colRegPhone').value.trim();
@@ -1075,11 +1313,14 @@
             db.collection('collectors').doc(email).set({
                 name, email, phone, area, experience,
                 reason: reason || 'Not specified',
+                popiaConsent: true,
+                popiaConsentTimestamp: new Date().toISOString(),
                 registeredAt: firebase.firestore.FieldValue.serverTimestamp(),
                 status: 'active'
             }).then(() => {
                 document.getElementById('collectorRegisterError').textContent = '';
                 document.getElementById('collectorRegisterForm').reset();
+                document.getElementById('colSubmitBtn').disabled = true;
                 showScreen('app');
                 showToast('Registered as a Pelo Collector!', 'success');
                 addCommunityNotice(`New Collector: <strong>${escapeHtml(name)}</strong> from ${escapeHtml(area)} joined the network.`);
@@ -1093,6 +1334,11 @@
         // ============================================================
         async function registerDepositContainer(event) {
             event.preventDefault();
+            if (!hasApiKey()) {
+                showToast('Unlock Operator API Key first.', 'error');
+                promptOperatorApiKey();
+                return;
+            }
             const sizeLitres = parseInt(document.getElementById('regContainerSize').value, 10);
             const generatorId = document.getElementById('regGeneratorId').value.trim();
             const depositRand = parseFloat(document.getElementById('regDepositRand').value) || 0;
@@ -1103,7 +1349,7 @@
             submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registering...';
 
             try {
-                const res = await fetch(`${BACKEND_URL}/api/v1/containers/register`, {
+                const data = await backendFetch('/api/v1/containers/register', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1111,30 +1357,26 @@
                         generator_id: generatorId,
                         deposit_rand: depositRand
                     })
-                });
+                }, 1);
 
-                const rawText = await res.text();
-                let data;
-                try { data = JSON.parse(rawText); } catch { data = { raw: rawText }; }
-
-                if (!res.ok) {
-                    throw new Error(data.detail ? JSON.stringify(data.detail) : `HTTP ${res.status}`);
-                }
-
-                const issuedId = data.container_id || data.id || ('CONT-' + sizeLitres + 'L-' + Date.now());
+                const issuedId = data.container_id || data.id || ('PELO-' + sizeLitres + 'L-' + Date.now());
                 document.getElementById('containerId').value = issuedId;
 
                 await db.collection('containers').doc(String(issuedId)).set({
                     container_id: String(issuedId),
                     size_litres: sizeLitres,
-                    generator_id: generatorId,
+                    assigned_generator_id: generatorId,
                     deposit_rand: depositRand,
-                    backend_response: data,
+                    status: 'active',
                     created_at: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true });
 
                 resultBox.style.display = 'block';
-                resultBox.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+                resultBox.textContent = JSON.stringify({
+                    status: data.status || 'success',
+                    container_id: issuedId,
+                    deposit_required: data.deposit_required ?? depositRand
+                }, null, 2);
                 showToast('Container registered and linked to form!', 'success');
             } catch (err) {
                 resultBox.style.display = 'block';
@@ -1198,8 +1440,10 @@
         document.getElementById('closeCollectorRegisterBtn').addEventListener('click', () => showScreen('app'));
         document.getElementById('openContainerRegisterBtn').addEventListener('click', () => showScreen('containerRegister'));
         document.getElementById('closeContainerRegisterBtn').addEventListener('click', () => showScreen('app'));
-        document.getElementById('openPopiaBtn').addEventListener('click', () => showScreen('popia'));
-        document.getElementById('closePopiaBtn').addEventListener('click', () => showScreen('app'));
+        document.getElementById('openPopiaBtn').addEventListener('click', () => openPopiaFromAnywhere());
+        document.getElementById('closePopiaBtn').addEventListener('click', () => {
+            document.getElementById('popiaModal').classList.remove('visible');
+        });
         document.getElementById('logoutBtn').addEventListener('click', logout);
 
         // ============================================================
@@ -1284,14 +1528,12 @@
             infoBox.style.display = 'block';
             infoBox.textContent = `Querying sticker metadata for ${cid}...`;
             try {
-                const res = await fetch(`${BACKEND_URL}/api/v1/qr/${encodeURIComponent(cid)}`);
-                const text = await res.text();
-                let parsed;
-                try { parsed = JSON.parse(text); } catch { parsed = text; }
-                if (!res.ok) {
-                    throw new Error(typeof parsed === 'string' ? parsed : JSON.stringify(parsed));
-                }
-                infoBox.textContent = typeof parsed === 'string' ? parsed : JSON.stringify(parsed, null, 2);
+                const parsed = await backendFetch(`/api/v1/qr/${encodeURIComponent(cid)}`, {}, 1);
+                infoBox.textContent = JSON.stringify({
+                    container_id: parsed.container_id || cid,
+                    status: 'verified_sticker',
+                    has_qr_image: Boolean(parsed.qr_code_image)
+                }, null, 2);
             } catch (err) {
                 infoBox.textContent = `Sticker lookup (${cid}): ${err.message}`;
             }
@@ -1334,9 +1576,13 @@
         // ============================================================
         function submitEnquiry(event) {
             event.preventDefault();
+            if (!document.getElementById('enquiryConsentCheckbox').checked) {
+                showToast('Please accept the POPIA Privacy Notice first.', 'error');
+                return;
+            }
             const form = document.getElementById('communityEnquiryForm');
             const successDiv = document.getElementById('enquirySuccess');
-            const btn = form.querySelector('button[type="submit"]');
+            const btn = document.getElementById('enquirySubmitBtn');
             const originalText = btn.innerHTML;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
             btn.disabled = true;
@@ -1346,17 +1592,18 @@
             .then(() => {
                 successDiv.style.display = 'block';
                 form.reset();
+                document.getElementById('enquiryConsentCheckbox').checked = false;
                 btn.innerHTML = '<i class="fas fa-check"></i> Sent!';
                 setTimeout(() => {
                     btn.innerHTML = originalText;
-                    btn.disabled = false;
+                    btn.disabled = true;
                 }, 3000);
                 showToast('Enquiry sent! Thank you for joining the network.', 'success');
                 addCommunityNotice('New community enquiry submitted — Team reviewing.');
             })
             .catch(() => {
                 btn.innerHTML = originalText;
-                btn.disabled = false;
+                btn.disabled = !document.getElementById('enquiryConsentCheckbox').checked;
                 showToast('Could not send enquiry. Please try again.', 'error');
             });
         }
@@ -1454,7 +1701,7 @@
         }
 
         function escapeHtml(text) {
-            if (!text) return '';
+            if (text === null || text === undefined) return '';
             const div = document.createElement('div');
             div.textContent = String(text);
             return div.innerHTML;
@@ -1488,14 +1735,19 @@
         async function submitEntry(event) {
             event.preventDefault();
 
-            const containerId = document.getElementById('containerId').value.trim() || ('HUB-' + Date.now());
+            if (!document.getElementById('popiaConsentCheckbox').checked) {
+                showToast('Please accept the POPIA Privacy Notice before submitting.', 'error');
+                return;
+            }
+
+            const containerId = document.getElementById('containerId').value.trim();
             const siteType = document.getElementById('siteType').value;
             const ownerName = document.getElementById('ownerName').value.trim();
             const contactPerson = document.getElementById('contactPerson').value.trim();
             const phoneNumber = document.getElementById('phoneNumber').value.trim();
             const area = document.getElementById('area').value.trim();
             const address = document.getElementById('address').value.trim();
-            const oilVolume = parseFloat(document.getElementById('oilVolume').value) || 0;
+            const oilVolume = parseFloat(document.getElementById('oilVolume').value);
             const engineOil = parseFloat(document.getElementById('engineOil').value) || 0;
             const otherVolume = parseFloat(document.getElementById('otherVolume').value) || 0;
             const wasteType = document.getElementById('wasteType');
@@ -1504,8 +1756,8 @@
             const monthlyVolume = parseFloat(document.getElementById('monthlyVolume').value) || 0;
             const disposalMethod = document.getElementById('disposalMethod').value;
             const notes = document.getElementById('notes').value.trim();
-            const latitude = document.getElementById('latitude').value;
-            const longitude = document.getElementById('longitude').value;
+            const latitude = document.getElementById('latitude').value.trim();
+            const longitude = document.getElementById('longitude').value.trim();
 
             const whatsappGroup = document.getElementById('whatsappGroup').value.trim();
             const whatsappAdmin = document.getElementById('whatsappAdmin').value.trim();
@@ -1514,62 +1766,114 @@
             const policeStation = document.getElementById('policeStation').value.trim();
             const policeWard = document.getElementById('policeWard').value.trim();
 
-            if (!ownerName || !contactPerson || !phoneNumber || !area) {
-                showToast('Please fill in all required fields.', 'error');
+            if (!containerId || !ownerName || !contactPerson || !phoneNumber || !area) {
+                showToast('Please fill in all required fields including Container ID.', 'error');
                 return;
             }
 
+            if (isNaN(oilVolume) || oilVolume <= 0) {
+                showToast('Cooking oil volume must be greater than 0 litres.', 'error');
+                return;
+            }
+
+            const parsedLat = parseFloat(latitude);
+            const parsedLon = parseFloat(longitude);
+            if (isNaN(parsedLat) || isNaN(parsedLon)) {
+                showToast('Please drop a map pin or tap Use Current GPS before submitting.', 'error');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging Collection...';
+
             const userName = currentUser ? (currentUser.displayName || currentUser.email || 'Guest') : 'Anonymous';
             const userId = currentUser ? (currentUser.uid || currentUser.email || 'unknown') : 'unknown';
+            const manifestId = `MNF-${Date.now()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
 
             const entry = {
-                id: containerId + '-' + Date.now(),
+                id: manifestId,
+                manifestId,
                 containerId,
-                siteType, ownerName, contactPerson, phone: phoneNumber, area, address,
-                oilVolume, engineOil, otherVolume,
-                wasteTypes, collectionFrequency, monthlyVolume, disposalMethod, notes,
-                latitude, longitude, whatsappGroup, whatsappAdmin, securityCompany, securityContact, policeStation, policeWard,
-                userId, userName,
+                siteType,
+                ownerName,
+                supplierName: ownerName,
+                contactPerson,
+                phone: phoneNumber,
+                area,
+                address,
+                oilVolume,
+                declaredQty: oilVolume,
+                materialType: wasteTypes.join(', ') || 'cooking_oil',
+                engineOil,
+                otherVolume,
+                wasteTypes,
+                collectionFrequency,
+                monthlyVolume,
+                disposalMethod,
+                notes,
+                latitude: parsedLat.toFixed(6),
+                longitude: parsedLon.toFixed(6),
+                gps_lat: parsedLat,
+                gps_lon: parsedLon,
+                whatsappGroup,
+                whatsappAdmin,
+                securityCompany,
+                securityContact,
+                policeStation,
+                policeWard,
+                userId,
+                userName,
+                popiaConsent: true,
                 timestamp: new Date().toISOString(),
-                status: 'submitted', synced: false
+                status: 'COLLECTED',
+                synced: false
             };
+
+            const logPayload = {
+                container_id: entry.containerId,
+                collector_id: userName,
+                volume_litres: oilVolume,
+                photo_base64: proofPhotoBase64 || "",
+                gps_lat: parsedLat,
+                gps_lon: parsedLon
+            };
+
+            try {
+                if (!isOffline && hasApiKey()) {
+                    await backendFetch('/api/v1/collection/log', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Idempotency-Key': manifestId
+                        },
+                        body: JSON.stringify(logPayload)
+                    }, 1);
+                }
+            } catch (err) {
+                showToast('Backend log notice: ' + err.message, 'error');
+            }
 
             entries.push(entry);
             saveEntries();
 
-            // 1. POST /api/v1/collection/log (Exact Swagger Schema)
-            const logPayload = {
-                container_id: entry.containerId,
-                collector_id: userName,
-                volume_litres: entry.oilVolume > 0 ? entry.oilVolume : 1,
-                photo_base64: proofPhotoBase64 || "",
-                gps_lat: parseFloat(entry.latitude) || -26.194,
-                gps_lon: parseFloat(entry.longitude) || 28.241
-            };
-
-            fetch(`${BACKEND_URL}/api/v1/collection/log`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(logPayload)
-            }).catch((err) => { console.warn('Backend log queued offline:', err); });
-
-            // 2. FIRESTORE SYNC (pelo_master_ledger & containers)
+            // FIRESTORE SYNC (aligned with dashboard.html schema)
             db.collection('pelo_master_ledger').doc(entry.id).set({
                 ...entry,
                 firestoreTimestamp: firebase.firestore.FieldValue.serverTimestamp()
-            }).catch(() => {});
+            }, { merge: true }).catch(() => {});
 
             db.collection('containers').doc(entry.containerId).set({
                 container_id: entry.containerId,
                 last_collector_id: userName,
-                last_volume_litres: entry.oilVolume,
+                last_volume_litres: oilVolume,
                 area: entry.area,
-                gps_lat: logPayload.gps_lat,
-                gps_lon: logPayload.gps_lon,
+                gps_lat: parsedLat,
+                gps_lon: parsedLon,
                 updated_at: firebase.firestore.FieldValue.serverTimestamp()
             }, { merge: true }).catch(() => {});
 
-            // 3. EMAIL SUBMIT
+            // EMAIL SUBMIT
             if (!isOffline) {
                 submitToEmail(entry, function(success) {
                     if (success) { entry.synced = true; saveEntries(); }
@@ -1586,11 +1890,14 @@
             document.getElementById('containerId').value = '';
             document.getElementById('scanStatus').textContent = '';
             document.getElementById('stickerInfoBox').style.display = 'none';
+            document.getElementById('popiaConsentCheckbox').checked = false;
             proofPhotoBase64 = "";
             document.getElementById('proofPhotoPreview').style.display = 'none';
 
             if (marker) { map.removeLayer(marker); marker = null; }
 
+            submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Submit Entry &amp; Log Collection';
+            submitBtn.disabled = true;
             showToast('Entry submitted and logged!', 'success');
         }
 
@@ -1600,6 +1907,7 @@
                 formData.append('_subject', 'Pelo Community Recycling Hub — New Entry');
                 formData.append('_captcha', 'false');
                 formData.append('_template', 'table');
+                formData.append('Manifest ID', entry.manifestId || entry.id);
                 formData.append('Submitted By', entry.userName || 'Anonymous');
                 formData.append('User ID', entry.userId || 'unknown');
                 formData.append('Container ID', entry.containerId || 'N/A');
@@ -1620,7 +1928,6 @@
                 formData.append('Latitude', entry.latitude || 'N/A');
                 formData.append('Longitude', entry.longitude || 'N/A');
                 formData.append('Timestamp', entry.timestamp);
-                formData.append('Entry ID', entry.id);
 
                 fetch('https://formsubmit.co/mindtech.industriesai@gmail.com', { method: 'POST', body: formData })
                 .then(() => { if (callback) callback(true); })
@@ -1659,7 +1966,7 @@
         function exportCSV() {
             if (entries.length === 0) { showToast('No entries to export.', 'error'); return; }
 
-            const headers = ['Container ID', 'Site Type', 'Owner Name', 'Contact Person', 'Phone', 'Area', 'Address',
+            const headers = ['Manifest ID', 'Container ID', 'Site Type', 'Owner Name', 'Contact Person', 'Phone', 'Area', 'Address',
                 'Cooking Oil (L)', 'Engine Oil (L)', 'Other Waste (kg)', 'Waste Types', 'Collection Frequency',
                 'Monthly Volume', 'Disposal Method', 'Notes', 'Latitude', 'Longitude',
                 'WhatsApp Group', 'WhatsApp Admin', 'Security Company', 'Security Contact',
@@ -1669,7 +1976,7 @@
             let csv = headers.join(',') + '\n';
             entries.forEach(e => {
                 const row = [
-                    `"${e.containerId || ''}"`, `"${e.siteType}"`, `"${e.ownerName}"`, `"${e.contactPerson}"`, `"${e.phone}"`,
+                    `"${e.manifestId || e.id || ''}"`, `"${e.containerId || ''}"`, `"${e.siteType}"`, `"${e.ownerName}"`, `"${e.contactPerson}"`, `"${e.phone}"`,
                     `"${e.area}"`, `"${e.address || ''}"`, e.oilVolume || 0, e.engineOil || 0, e.otherVolume || 0,
                     `"${(e.wasteTypes || []).join('; ')}"`, `"${e.collectionFrequency || ''}"`, e.monthlyVolume || 0,
                     `"${e.disposalMethod || ''}"`, `"${e.notes || ''}"`, `"${e.latitude || ''}"`, `"${e.longitude || ''}"`,
@@ -1757,6 +2064,8 @@
             initMap();
             loadEntries();
             updateOfflineStatus();
+            updateApiKeyPill();
+            checkBackendHealth(false);
         });
     </script>
 </body>
